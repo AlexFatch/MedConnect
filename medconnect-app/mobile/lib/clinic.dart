@@ -153,76 +153,95 @@ class _HomeState extends ConsumerState<Home> {
   Widget build(BuildContext context) {
     final h = DateTime.now().hour;
     final text = Theme.of(context).textTheme;
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      Text(
-          h < 12
-              ? 'Good morning'
-              : h < 17
-                  ? 'Good afternoon'
-                  : 'Good evening',
-          style: text.titleMedium),
-      Text('Your health,\nsorted in one place.',
-          style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-      const SizedBox(height: 16),
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: BrandColors.black,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: BrandColors.lime, width: 1),
-        ),
-        child: Row(children: [
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Book an appointment',
-                  style: text.titleLarge?.copyWith(color: Colors.white)),
-              const Text('Talk to a doctor from your phone.',
-                  style: TextStyle(color: Colors.white)),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: book, child: const Text('Book now')),
+    return ListView(
+        padding: EdgeInsets.fromLTRB(
+            20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Text(
+              h < 12
+                  ? 'Good morning'
+                  : h < 17
+                      ? 'Good afternoon'
+                      : 'Good evening',
+              style: text.titleMedium),
+          Text('Your health,\nsorted in one place.',
+              style:
+                  text.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: BrandColors.black,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: BrandColors.lime, width: 1),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Book an appointment',
+                          style:
+                              text.titleLarge?.copyWith(color: Colors.white)),
+                      const Text('Talk to a doctor from your phone.',
+                          style: TextStyle(color: Colors.white)),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                          onPressed: book, child: const Text('Book now')),
+                    ]),
+              ),
+              const Icon(Icons.event_available,
+                  size: 72, color: BrandColors.limeBright),
             ]),
           ),
-          const Icon(Icons.event_available,
-              size: 72, color: BrandColors.limeBright),
-        ]),
-      ),
-      const SizedBox(height: 20),
-      Text('Our services', style: text.titleMedium),
-      LayoutBuilder(builder: (c, box) {
-        final w = (box.maxWidth - 8) / 2;
-        return Wrap(spacing: 8, children: [
-          tile(
-              w, Icons.monitor_heart, 'Consultation', 'Talk to a doctor', book),
-          tile(w, Icons.medication, 'Medication', 'Order your meds',
-              () => open(context, 'Pharmacy', widget.shop)),
-          tile(w, Icons.science, 'Lab tests', 'Coming soon', null),
-          tile(w, Icons.health_and_safety, 'Health checkup', 'Coming soon',
-              null),
+          const SizedBox(height: 20),
+          Text('Our services', style: text.titleMedium),
+          LayoutBuilder(builder: (c, box) {
+            final w = (box.maxWidth - 8) / 2;
+            return Wrap(spacing: 8, children: [
+              tile(w, Icons.monitor_heart, 'Consultation', 'Talk to a doctor',
+                  book),
+              tile(w, Icons.medication, 'Medication', 'Order your meds',
+                  () => open(context, 'Pharmacy', widget.shop)),
+              tile(w, Icons.science, 'Lab tests', 'Coming soon', null),
+              tile(w, Icons.health_and_safety, 'Health checkup', 'Coming soon',
+                  null),
+            ]);
+          }),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+                onPressed: () => widget.go(2),
+                icon: const Icon(Icons.local_shipping_outlined),
+                label: const Text('My orders')),
+            OutlinedButton.icon(
+                onPressed: () => widget.go(3),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Messages')),
+          ]),
+          const SizedBox(height: 12),
+          Text('Upcoming appointment', style: text.titleMedium),
+          FutureBuilder(
+            future: ref.read(apiProvider).get('/appointments'),
+            builder: (c, s) {
+              if (s.hasError) return Text(message(s.error!));
+              if (!s.hasData) return const LinearProgressIndicator();
+              final next = (s.data!.data as List).where((a) =>
+                  a['status'] == 'booked' &&
+                  DateTime.parse(a['starts_at']).isAfter(DateTime.now()));
+              if (next.isEmpty)
+                return const Text('No upcoming appointment. Tap Book now.');
+              final a = next.first;
+              return Card(
+                  child: ListTile(
+                      leading: const CircleAvatar(child: Icon(Icons.person)),
+                      title: Text(a['with']),
+                      subtitle:
+                          Text('${a['specialty']}\n${when(a['starts_at'])}'),
+                      onTap: () => widget.go(1)));
+            },
+          ),
         ]);
-      }),
-      const SizedBox(height: 12),
-      Text('Upcoming appointment', style: text.titleMedium),
-      FutureBuilder(
-        future: ref.read(apiProvider).get('/appointments'),
-        builder: (c, s) {
-          if (s.hasError) return Text(message(s.error!));
-          if (!s.hasData) return const LinearProgressIndicator();
-          final next = (s.data!.data as List).where((a) =>
-              a['status'] == 'booked' &&
-              DateTime.parse(a['starts_at']).isAfter(DateTime.now()));
-          if (next.isEmpty)
-            return const Text('No upcoming appointment. Tap Book now.');
-          final a = next.first;
-          return Card(
-              child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.person)),
-                  title: Text(a['with']),
-                  subtitle: Text('${a['specialty']}\n${when(a['starts_at'])}'),
-                  onTap: () => widget.go(1)));
-        },
-      ),
-    ]);
   }
 }
 

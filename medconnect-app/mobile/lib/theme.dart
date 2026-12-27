@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 
 class BrandColors {
   static const black = Color(0xFF0D0D0D);
@@ -28,7 +29,13 @@ ThemeData buildMedConnectTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: BrandColors.surface,
+    scaffoldBackgroundColor: Colors.transparent,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: GlassTransitions(),
+        TargetPlatform.iOS: GlassTransitions(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: BrandColors.black,
       foregroundColor: Colors.white,
@@ -88,11 +95,11 @@ ThemeData buildMedConnectTheme() {
       }),
     ),
     cardTheme: CardTheme(
-      color: BrandColors.card,
+      color: Colors.white.withOpacity(0.68),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: BrandColors.border),
+        side: const BorderSide(color: Colors.white, width: 1.2),
       ),
     ),
   );
