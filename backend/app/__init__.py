@@ -1,7 +1,11 @@
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
 from marshmallow import ValidationError
+
 from .ext import db, migrate, jwt, limiter
 
 def create_app(test_config=None):
@@ -9,11 +13,25 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
     else:
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env")
         app.config.update(
             SQLALCHEMY_DATABASE_URI=os.environ["DATABASE_URL"],
             JWT_SECRET_KEY=os.environ["SECRET_KEY"],
-            WEBHOOK_SECRET=os.environ["WEBHOOK_SECRET"])
-    db.init_app(app); migrate.init_app(app, db); jwt.init_app(app); limiter.init_app(app)
+            WEBHOOK_SECRET=os.environ["WEBHOOK_SECRET"],
+            **{
+                k: os.getenv(k)
+                for k in (
+                    "PAYNOW_INTEGRATION_ID",
+                    "PAYNOW_INTEGRATION_KEY",
+                    "PAYNOW_AUTH_EMAIL",
+                    "PAYNOW_RESULT_URL",
+                )
+            },
+        )
+    db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
+    limiter.init_app(app)
     CORS(app, origins=os.getenv("CORS_ORIGINS", "").split(","))
     from .auth import bp as auth
     from .api import bp as api
