@@ -55,6 +55,7 @@ class Auth extends AsyncNotifier<String?> {
     await store.write(key: 'access', value: r.data['access_token']);
     await store.write(key: 'refresh', value: r.data['refresh_token']);
     await store.write(key: 'role', value: r.data['role']);
+    await store.write(key: 'email', value: email);
     state = AsyncData(r.data['role'] as String);
   }
 

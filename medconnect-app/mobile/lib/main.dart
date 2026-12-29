@@ -7,6 +7,8 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'widgets/brand_logo.dart';
 import 'glass.dart';
+import 'admin.dart';
+import 'patient.dart';
 
 void main() => runApp(const ProviderScope(child: MyApp()));
 
@@ -49,12 +51,12 @@ class _ShellState extends ConsumerState<Shell> {
   @override
   Widget build(BuildContext context) {
     // allTabs wraps rxTabs and appTabs: admin money/activity and prescriptions
-    final tabs =
-        allTabs(widget.role, ref, cart, (i) => setState(() => index = i));
+    final tabs = 
+    shellTabs(widget.role, ref, cart, (i) => setState(() => index = i));
     return GlassBackground(
       child: Scaffold(
         extendBody: true,
-        appBar: AppBar(title: Text(tabs[index].$1), actions: [
+        appBar: AppBar(title: Text(tabs[index].$1), actions: widget.role == 'patient' ? null : [
           IconButton(
               tooltip: 'Log out',
               icon: const Icon(Icons.logout),
@@ -68,22 +70,8 @@ class _ShellState extends ConsumerState<Shell> {
           ),
         ),
         bottomNavigationBar: tabs.length < 2
-            ? null
-            : SafeArea(
-                minimum: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                child: Glass(
-                  child: NavigationBar(
-                    backgroundColor: Colors.transparent,
-                    elevation: 0,
-                    selectedIndex: index,
-                    onDestinationSelected: (i) => setState(() => index = i),
-                    destinations: [
-                      for (final t in tabs)
-                        NavigationDestination(icon: Icon(t.$2), label: t.$1)
-                    ],
-                  ),
-                ),
-              ),
+    ? null
+    : Dock(tabs: tabs, index: index, onTap: (i) => setState(() => index = i)),
       ),
     );
   }

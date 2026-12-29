@@ -89,7 +89,8 @@ List<Widget> _chips(Map<String, dynamic> m) {
 typedef Act = Future<void> Function(Future<dynamic> Function() call);
 
 class ApiList extends ConsumerStatefulWidget {
-  ApiList(this.path, this.item, {this.header}) : super(key: ValueKey(path));
+  ApiList(this.path, this.item, {this.header, this.empty}) : super(key: ValueKey(path));
+  final Widget? empty;
   final String path;
   final Widget Function(BuildContext, Map<String, dynamic>, Act) item;
   final Widget Function(BuildContext, Act)? header;
@@ -162,8 +163,7 @@ class _ApiListState extends ConsumerState<ApiList> {
           builder: (c, s) {
             final loading = s.connectionState != ConnectionState.done;
             return ListView(
-                padding: EdgeInsets.fromLTRB(
-                    12, 12, 12, 12 + MediaQuery.paddingOf(c).bottom),
+                padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + MediaQuery.paddingOf(c).bottom),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   if (widget.header != null)
@@ -175,8 +175,10 @@ class _ApiListState extends ConsumerState<ApiList> {
                   if (!loading)
                     if (s.hasError)
                       notice(Icons.cloud_off, message(s.error!))
-                    else if (s.data!.isEmpty)
-                      notice(Icons.inbox_outlined, 'Nothing here yet.')
+                    else if (s.data!.isEmpty) ...[
+                      notice(Icons.inbox_outlined, 'Nothing here yet.'),
+                      if (widget.empty != null) Center(child: widget.empty!),
+                    ]
                     else
                       for (final (i, m) in s.data!.indexed)
                         Entrance(

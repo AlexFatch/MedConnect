@@ -132,7 +132,29 @@ def chats():
     patient = g.user.role == "patient"
     col, other = (Appointment.patient_id, Appointment.doctor_id) if patient else (Appointment.doctor_id, Appointment.patient_id)
     ids = db.session.scalars(db.select(other).where(col == g.user.id, other.is_not(None)).distinct())
-    return [{"id": i, "name": doctor_name(i) if patient else f"Patient #{i}"} for i in ids]
+
+    def latest(i):
+        p, d = (g.user.id, i) if patient else (i, g.user.id)
+        m = db.session.scalar(
+            db.select(Message)
+            .where(Message.patient_id == p, Message.doctor_id == d)
+            .order_by(Message.id.desc())
+            .limit(1)
+        )
+        return {
+            "last": m and m.text,
+            "at": m and iso(m.created_at),
+            "reply_due": bool(m and m.sender_id != g.user.id),
+        }
+
+    return [
+        {
+            "id": i,
+            "name": doctor_name(i) if patient else f"Patient #{i}",
+            **latest(i),
+        }
+        for i in ids
+    ]
 
 @bp.get("/chats/<int:other>")
 @roles("patient", "doctor")

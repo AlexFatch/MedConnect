@@ -7,6 +7,7 @@ import 'clinic.dart';
 import 'core.dart';
 import 'screens.dart';
 import 'widgets.dart';
+import 'theme.dart';
 
 Future<int?> pickMedicine(BuildContext c, List<dynamic> meds) => showDialog<int>(
     context: c,
@@ -17,7 +18,15 @@ Future<int?> pickMedicine(BuildContext c, List<dynamic> meds) => showDialog<int>
 Widget twoTabs(String a, Widget first, String b, Widget second) => DefaultTabController(
     length: 2,
     child: Column(children: [
-      TabBar(tabs: [Tab(text: a), Tab(text: b)]),
+      Material(
+          color: BrandColors.card,
+          child: TabBar(
+              indicatorColor: BrandColors.lime,
+              indicatorWeight: 4,
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelColor: BrandColors.black,
+              unselectedLabelColor: BrandColors.textMuted,
+              tabs: [Tab(text: a), Tab(text: b)])),
       Expanded(child: TabBarView(children: [first, second])),
     ]));
 

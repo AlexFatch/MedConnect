@@ -252,6 +252,7 @@ class Chat extends ConsumerStatefulWidget {
   ConsumerState<Chat> createState() => _ChatState();
 }
 
+
 class _ChatState extends ConsumerState<Chat> {
   final input = TextEditingController();
   List<dynamic> messages = [];

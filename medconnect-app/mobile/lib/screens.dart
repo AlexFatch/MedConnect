@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core.dart';
 import 'glass.dart';
 import 'widgets.dart';
+import 'places.dart';
 
 typedef Tab_ = (String, IconData, Widget);
 const mockPoint = {
@@ -47,7 +48,23 @@ List<Tab_> tabsFor(String role, WidgetRef ref, Map<int, int> cart) {
                     () => act(() => api.post('/deliveries/${d['id']}/dispatch',
                         data: mockPoint))),
             ]);
-      });
+      },
+      empty: !patient
+          ? null
+          : Builder(
+              builder: (c) => FilledButton(
+                onPressed: () => Navigator.push(
+                  c,
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Pharmacy')),
+                      body: tabsFor(role, ref, cart)[0].$3,
+                    ),
+                  ),
+                ),
+                child: const Text('Browse medicines'),
+              ),
+            ));
 
   return switch (role) {
     'patient' => [

@@ -40,6 +40,10 @@ def create_app(test_config=None):
     from .clinic import bp as clinic
     from .prescriptions import bp as rx
     from .admin import bp as admin
+    from .account import bp as account
+    from .payments import bp as payments
+    app.register_blueprint(payments, url_prefix="/api/v1")
+    app.register_blueprint(account, url_prefix="/api/v1")
     app.register_blueprint(admin, url_prefix="/api/v1")
     app.register_blueprint(rx, url_prefix="/api/v1")
     app.register_blueprint(clinic, url_prefix="/api/v1")
