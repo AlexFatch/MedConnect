@@ -1,0 +1,806 @@
+'use client'
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { PatientProfile } from "@/lib/patient-profile";
+import ProfileEditor, { PatientLogout, ProfileAvatar } from "./ProfileEditor";
+
+const paths: Record<string, ReactNode> = {
+  home: <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></>,
+  records: <><path d="M6 3h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M13 3v5h5M8 12h6m-6 4h6"/></>,
+  chat: <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-3.4A8.5 8.5 0 1 1 21 11.5ZM8 11h8m-8 4h5"/>,
+  user: <><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></>,
+  arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
+  upRight: <path d="M6 18 18 6M8 6h10v10"/>,
+  chevron: <path d="m9 6 6 6-6 6"/>,
+  bell: <><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></>,
+  stethoscope: <><path d="M6 3H4v5a5 5 0 0 0 10 0V3h-2m-3 10v3a4 4 0 0 0 8 0v-2"/><circle cx="17" cy="12" r="2"/><path d="M6 2v3m6-3v3"/></>,
+  pill: <><path d="M8 20a5 5 0 0 1-4-8L12 4a5 5 0 0 1 7 7l-8 8a5 5 0 0 1-3 1Z"/><path d="m8 8 7 7"/></>,
+  flask: <path d="M9 3h6m-5 0v7L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 10V3M8 14h8"/>,
+  heart: <><path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-6 5 2 12 8 16 6-4 14-11 8-16Z"/><path d="M5 12h4l2-3 2 5 2-2h4"/></>,
+  bike: <><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17h7l3-7h3l1 7M8 12h6M6 9h4m6-2h2l1 3"/></>,
+  layers: <path d="m12 3 9 5-9 5-9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></>,
+  shield: <path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Zm-3 9 2 2 4-4"/>,
+  logout: <path d="M11 4H5v16h6m-2-8h12m-4-4 4 4-4 4"/>,
+  close: <path d="m6 6 12 12M18 6 6 18"/>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+  check: <path d="m5 12 4 4 10-10"/>,
+  phone: <><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></>,
+  book: <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/>,
+};
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{paths[name]}</svg>;
+}
+export function Brand({ small = false, onDark = false }: { small?: boolean; onDark?: boolean }) {
+  return <div className="flex items-center gap-2.5"><span className={`grid place-items-center rounded-[11px] ${onDark ? "size-12 bg-[#243617] text-highlight" : small ? "size-8 bg-ink text-highlight" : "size-10 bg-ink text-highlight"}`}><svg aria-hidden="true" width={small ? 20 : 26} height={small ? 20 : 26} viewBox="0 0 32 32" fill="none"><path d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9z" fill="currentColor"/><path d="M4 16h7l3-4 3 8 3-4h8" stroke="#0D0D0D" strokeWidth="1.5" strokeLinejoin="round"/></svg></span><span className={`font-extrabold tracking-[-.06em] ${onDark ? "text-[30px] text-white" : small ? "text-[19px]" : "text-[23px]"}`}>MedConnect<span className={onDark ? "text-highlight" : "text-[#507907]"}>.</span></span></div>;
+}
+function HeroArt() {
+  return <svg aria-hidden="true" viewBox="0 0 210 185" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[49%]">
+    <defs>
+      <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0v15" stroke="#A3E635" strokeOpacity=".20" fill="none"/></pattern>
+      <radialGradient id="fade"><stop stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/></radialGradient>
+      <mask id="art-mask"><rect width="210" height="185" fill="url(#fade)"/></mask>
+      <linearGradient id="face" x2=".9" y2="1"><stop stopColor="#D1FF7C"/><stop offset="1" stopColor="#84CC16"/></linearGradient>
+      <linearGradient id="side" x2="1" y2="1"><stop stopColor="#81BA25"/><stop offset="1" stopColor="#355708"/></linearGradient>
+    </defs>
+    <rect width="210" height="185" fill="url(#grid)" mask="url(#art-mask)"/>
+    <g fill="none" stroke="#8BBF44" strokeOpacity=".34"><circle cx="121" cy="93" r="65"/><circle cx="121" cy="93" r="78" strokeDasharray="3 5"/><path d="M18 109h39l8-14 8 22 10-32 8 24h93"/></g>
+    <g transform="translate(118 86) rotate(12)">
+      <path d="M-15-47h30q5 0 5 5v22h22q5 0 5 5v30q0 5-5 5H20v22q0 5-5 5h-30q-5 0-5-5V20h-22q-5 0-5-5v-30q0-5 5-5h22v-22q0-5 5-5Z" fill="url(#side)" transform="translate(9 12)"/>
+      <path d="M-15-47h30q5 0 5 5v22h22q5 0 5 5v30q0 5-5 5H20v22q0 5-5 5h-30q-5 0-5-5V20h-22q-5 0-5-5v-30q0-5 5-5h22v-22q0-5 5-5Z" fill="url(#face)" stroke="#DEFFA8" strokeWidth="1.2"/>
+      <path d="M-37 0h21l9-10 12 20L14 0h23" fill="none" stroke="#355708" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </g>
+    <g stroke="#BBF366" strokeWidth="1.3"><path d="M172 35h12m-6-6v12M57 143h10m-5-5v10"/><circle cx="179" cy="130" r="2" fill="#BBF366"/></g>
+  </svg>;
+}
+
+const nav = [
+  { title: "Patient Home", label: "Home", icon: "home" },
+  { title: "Appointments", label: "Appts.", icon: "calendar" },
+  { title: "Records", label: "Records", icon: "records" },
+  { title: "Messages", label: "Chats", icon: "chat" },
+  { title: "Profile", label: "Profile", icon: "user" },
+];
+const healthPage = nav.length;
+const previewNav = [...nav, { title: "Know Your Health", label: "Health", icon: "book" }];
+const services = [
+  { title: "Consultation", desc: "Talk to a doctor", icon: "stethoscope", color: "bg-[#e8f5d4] text-[#365b09]" },
+  { title: "Medication", desc: "Order to your door", icon: "pill", color: "bg-[#ffecdd] text-[#913d10]" },
+  { title: "Lab tests", icon: "flask", color: "bg-[#ede9fb] text-[#5b4693]" },
+  { title: "Health checkup", icon: "heart", color: "bg-[#e9efed] text-[#38574e]" },
+];
+const doctors = [
+  { name: "Dr. Maya Chen", initials: "MC", role: "General practitioner", color: "bg-[#e8f5d4] text-[#365b09]", fee: 45, offset: 1, time: "10:30 AM" },
+  { name: "Dr. Daniel Okafor", initials: "DO", role: "Dermatologist", color: "bg-[#ede9fb] text-[#5b4693]", fee: 60, offset: 3, time: "2:00 PM" },
+];
+const threads = [
+  { id: "maya", name: "Dr. Maya Chen", initials: "MC", role: "Doctor", preview: "Hi Alex! Please bring your medication list to our appointment.", time: "10:24 AM", unread: 2, color: "bg-[#e8f5d4] text-[#365b09]" },
+  { id: "pharmacy", name: "MedConnect Pharmacy", initials: "MP", role: "Pharmacy", preview: "Your order has left the pharmacy and is on its way.", time: "9:15 AM", unread: 1, color: "bg-[#ffecdd] text-[#913d10]" },
+  { id: "support", name: "Patient Support", initials: "PS", role: "Support", preview: "Let us know if you need anything else.", time: "Yesterday", unread: 0, color: "bg-[#ede9fb] text-[#5b4693]" },
+];
+const vitals = [["BP", "118/76", "mmHg"], ["Blood Sugar", "94", "mg/dL"], ["Weight", "68", "kg"], ["Height", "172", "cm"], ["Temp", "36.7", "°C"]];
+const swatches = [["Matte Black", "#0D0D0D"], ["Primary Lime", "#84CC16"], ["Highlight Lime", "#A3E635"], ["Alert Orange", "#F97316"], ["Canvas", "#F7F8F5"], ["Card", "#FFFFFF"], ["Border", "#E5E7EB"]];
+const order = { id: "MC-2048", title: "Pharmacy delivery", state: "On the way", eta: "15–20 min" };
+const card = "rounded-[19px] border border-line bg-white";
+const control = "cursor-pointer liquid-glass";
+
+function Chip({ children, tone = "neutral" }: { children: ReactNode; tone?: "lime" | "orange" | "neutral" }) {
+  const colors = { neutral: "bg-[#eff1eb] text-[#4e5549]", lime: "bg-[#e9f7cf] text-[#355709]", orange: "bg-[#ffebde] text-[#923b0d]" };
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs leading-tight font-bold ${colors[tone]}`}>{children}</span>;
+}
+function Button({ children, onClick, variant = "lime", type = "button", className = "" }: { children: ReactNode; onClick?: () => void; variant?: "lime" | "outline"; type?: "button" | "submit"; className?: string }) {
+  return <button type={type} onClick={onClick} className={`${control} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold ${variant === "lime" ? "bg-lime text-ink hover:bg-highlight active:bg-[#75b811]" : "border border-line bg-white text-ink hover:bg-[#eef2e8] active:bg-[#e6ebdf]"} ${className}`}>{children}</button>;
+}
+function Avatar({ initials, color = "bg-[#e8f5d4] text-[#365b09]", large = false }: { initials: string; color?: string; large?: boolean }) {
+  return <span className={`grid shrink-0 place-items-center font-extrabold ${large ? "size-[62px] rounded-[20px] text-xl" : "size-11 rounded-[14px] text-sm"} ${color}`}>{initials}</span>;
+}
+function Heading({ label, title, desc }: { label?: string; title: string; desc?: string }) {
+  return <div>{label && <p className="mb-1 text-sm font-extrabold tracking-[.12em] text-[#4d641f] uppercase">{label}</p>}<h1 className="text-[30px] leading-tight font-extrabold tracking-[-.055em]">{title}</h1>{desc && <p className="mt-1 text-sm text-muted">{desc}</p>}</div>;
+}
+function Section({ title, action }: { title: string; action?: ReactNode }) {
+  return <div className="flex min-h-8 items-center justify-between gap-2"><h2 className="text-[19px] font-extrabold tracking-[-.04em]">{title}</h2>{action}</div>;
+}
+function RailLink({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return <button onClick={onClick} className={`${control} -my-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sm font-extrabold text-[#456908] hover:bg-[#eaf4d9]`}>{children} <Icon name="arrow" size={15}/></button>;
+}
+function demoDate(offset: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric" }).format(date);
+}
+
+const riddles = [
+  { topic: "Protection", question: "I’m a barrier, not a pill. I help lower the risk of both pregnancy and many infections. What am I?", options: ["A vaccine", "A condom", "The birth control pill"], answer: 1, note: "Condoms lower the risk of pregnancy and many sexually transmitted infections (STIs) when used correctly every time. The birth control pill helps prevent pregnancy, but doesn’t protect against STIs." },
+  { topic: "Testing", question: "Someone can feel completely fine and still have me. A test can help find me. What am I?", options: ["A sprained ankle", "A sunburn", "A sexually transmitted infection"], answer: 2, note: "Many STIs, including chlamydia, can have no symptoms. Ask a healthcare professional what tests you need and when to take them." },
+  { topic: "Vaccines", question: "I help your body prepare to fight certain infections before you meet them. What am I?", options: ["A vaccine", "A painkiller", "An STI test"], answer: 0, note: "There are vaccines that protect against HPV and hepatitis B, two infections that can spread through sexual contact. A clinician can check if you’re due for either vaccine." },
+  { topic: "Consent", question: "I’m freely given, never forced, and anyone can change their mind at any time. What am I?", options: ["A promise you can’t take back", "Consent", "Silence"], answer: 1, note: "Consent means everyone freely agrees. Silence and pressure are not consent. It’s always okay to say no, wait, or stop, even if you said yes before." },
+];
+const healthTopics = [
+  { title: "Ways to prevent STIs", icon: "shield", text: "Condoms help reduce the chance of many STIs, but don’t fully protect against infections that can spread through skin contact, such as HPV or herpes. Ask a clinician about HPV and hepatitis B vaccines and whether you need testing." },
+  { title: "When to get tested", icon: "stethoscope", text: "Don’t wait for symptoms if you think you may have been exposed. A clinic can help you choose the right tests and timing. If you notice sores, unusual discharge, or pain when you pee, get checked rather than trying to diagnose it yourself." },
+  { title: "Consent and getting support", icon: "heart", text: "No one owes anyone sex. It’s okay to wait or change your mind. If someone pressures, threatens, or hurts you, it’s not your fault. A trusted adult, school nurse, counselor, or local clinic can help you find support." },
+];
+const helpTopics = [
+  { title: "If you’re unsafe or were hurt", text: "If you’re in immediate danger or badly hurt, call your local emergency number. If someone forced or pressured you, it wasn’t your fault. If you can, reach out to a trusted adult, a clinic, or a local sexual assault support service. You deserve help even if you’re not ready to talk about what happened." },
+  { title: "If you’re worried about HIV", text: "Contact a clinic or emergency department right away if you might have been exposed. Ask about PEP, medicine that can help prevent HIV after exposure. It must be started within 72 hours, and sooner is better." },
+  { title: "If you’re worried about pregnancy", text: "Contact a pharmacy or clinic as soon as you can. Some emergency contraception options can be used up to 5 days after unprotected sex. Emergency contraception doesn’t prevent STIs." },
+  { title: "If you need a test or have questions", text: "Talk to a healthcare professional, school nurse, or youth health clinic. Before sharing details, you can ask what they can keep private and when they have to tell someone." },
+];
+
+function HealthPage({ onBack, onHelp }: { onBack: () => void; onHelp: () => void }) {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const promptRef = useRef<HTMLHeadingElement>(null);
+  const changedStep = useRef(false);
+  const riddle = riddles[step];
+  const selected = answers[step];
+  const score = answers.filter((choice, index) => choice === riddles[index].answer).length;
+  useEffect(() => {
+    if (changedStep.current) {
+      promptRef.current?.focus();
+      changedStep.current = false;
+    }
+  }, [step]);
+  function goToStep(next: number) {
+    changedStep.current = true;
+    setStep(next);
+  }
+  return <>
+    <button type="button" onClick={onBack} className={`${control} -my-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-extrabold text-[#456908] hover:bg-[#eaf4d9]`}><span className="rotate-180"><Icon name="arrow" size={16}/></span> Back to home</button>
+    <section className="overflow-hidden rounded-[22px] bg-ink p-4 text-white [background-image:radial-gradient(ellipse_at_100%_0%,#38531b,transparent_64%)]">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-sm font-extrabold tracking-[.12em] text-highlight uppercase">Youth health guide</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#719849] bg-[#293e17] text-highlight"><Icon name="book"/></span>
+      </div>
+      <h1 className="text-[30px] leading-tight font-extrabold tracking-[-.055em]">Know Your Health</h1>
+      <p className="mt-2 text-sm leading-relaxed text-[#edf3e6]">Learn about sexual health, consent, and preventing infections. No personal questions, no pressure.</p>
+    </section>
+    <button type="button" onClick={onHelp} className={`${control} flex min-h-11 w-full items-center gap-3 rounded-[18px] border border-[#efcdb8] bg-[#fff1e6] p-3 text-left hover:bg-[#ffeadb]`}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#ffdfc7] text-[#8c390d]"><Icon name="clock" size={19}/></span>
+      <span className="min-w-0 flex-1"><strong className="block text-sm">Quick Help</strong><span className="block text-sm text-[#78350f]">Worried about something that happened?</span></span><Icon name="chevron" size={17}/>
+    </button>
+    <section aria-labelledby="quiz-title" className={`${card} space-y-3 p-3.5`}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="quiz-title" className="text-[19px] font-extrabold tracking-[-.04em]">Health riddles</h2><Chip tone="lime">{ariaQuizProgress(step)}</Chip></div>
+      <div aria-hidden="true" className="grid grid-cols-4 gap-1.5">{riddles.map((item, i) => <span key={item.topic} className={`h-1.5 rounded-full ${i < answers.length ? "bg-[#527b13]" : i === step ? "bg-lime" : "bg-[#e7ecdf]"}`}/>)}</div>
+      {riddle ? <>
+        <h3 ref={promptRef} tabIndex={-1} className="rounded text-base font-extrabold leading-snug"><span className="mb-1 block text-sm font-bold text-[#456908]">{riddle.topic}</span>{riddle.question}</h3>
+        <div className="grid gap-1.5" role="group" aria-label="Answer choices">
+          {riddle.options.map((option, i) => <button key={option} type="button" aria-disabled={selected !== undefined} onClick={() => { if (selected === undefined) setAnswers((current) => current.length === step ? [...current, i] : current); }} className={`${control} flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm font-bold ${selected !== undefined && i === riddle.answer ? "border-[#6c922f] bg-[#e9f7cf]" : selected === i ? "border-[#c38458] bg-[#fff1e6]" : "border-line bg-white aria-disabled:hover:bg-white hover:bg-canvas"} aria-disabled:cursor-default`}>
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#eef1e9] text-[#415a24]">{String.fromCharCode(65 + i)}</span><span className="flex-1">{option}</span>{selected !== undefined && i === riddle.answer && <Icon name="check" size={17}/>}
+          </button>)}
+        </div>
+        <div role="status" className={selected !== undefined ? "rounded-xl bg-[#f0f5e9] p-3 text-sm leading-relaxed" : undefined}>
+          {selected !== undefined && <><strong className="block">{selected === riddle.answer ? "That’s right!" : "Good try. Here’s the answer."}</strong>{riddle.note}</>}
+        </div>
+        {selected !== undefined && <Button onClick={() => goToStep(step + 1)} className="w-full">{step + 1 === riddles.length ? "See results" : "Next riddle"} <Icon name="arrow" size={16}/></Button>}
+      </> : <div className="space-y-2 rounded-xl bg-[#f0f5e9] p-3">
+        <h3 ref={promptRef} tabIndex={-1} className="rounded text-lg font-extrabold">You finished! {score} of {riddles.length} correct.</h3>
+        <p className="text-sm text-muted">The goal isn’t a perfect score. It’s knowing how to protect your health and where to get help.</p>
+        <Button variant="outline" onClick={() => { setAnswers([]); goToStep(0); }}>Play again</Button>
+      </div>}
+    </section>
+    <section aria-labelledby="health-basics" className="space-y-2">
+      <h2 id="health-basics" className="text-[19px] font-extrabold tracking-[-.04em]">Health basics</h2>
+      {healthTopics.map((item) => <details key={item.title} className={`${card} group`}><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[19px] px-3 py-2 text-sm font-extrabold hover:bg-[#f2f7e9] [&::-webkit-details-marker]:hidden"><span className="text-[#456908]"><Icon name={item.icon} size={18}/></span><span className="flex-1">{item.title}</span><span className="group-open:rotate-90"><Icon name="chevron" size={16}/></span></summary><p className="px-3 pb-3 text-sm leading-relaxed text-muted">{item.text}</p></details>)}
+      <a className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-extrabold text-[#456908] underline underline-offset-4" href="https://www.cdc.gov/sti/about/index.html" target="_blank" rel="noreferrer">CDC: About STIs <Icon name="upRight" size={15}/><span className="sr-only"> (opens in a new tab)</span></a>
+    </section>
+  </>;
+}
+function ariaQuizProgress(step: number) {
+  return step < riddles.length ? `Riddle ${step + 1} of ${riddles.length}` : "Complete";
+}
+
+type Modal = { kind: "kit" | "notifications" | "delivery" | "logout" | "info" | "account" | "thread" | "appointment" | "healthHelp"; id?: string; title?: string; text?: string };
+export default function App({ profile, onProfile, onLogout }: { profile: PatientProfile; onProfile: (profile: PatientProfile) => void; onLogout: () => void }) {
+  const [page, setPage] = useState(0);
+  const [tab, setTab] = useState<"Orders" | "Prescriptions">("Orders");
+  const [modal, setModal] = useState<Modal | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
+  const [read, setRead] = useState<string[]>([]);
+  const [replies, setReplies] = useState<Record<string, string[]>>({});
+  const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState(true);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const mainHeading = useRef<HTMLElement>(null);
+  const manageFocus = useRef(false);
+  const unread = threads.reduce((count, thread) => count + (read.includes(thread.id) ? 0 : thread.unread), 0);
+  const selectedThread = threads.find((thread) => thread.id === modal?.id);
+  const activeDoctor = modal?.id === "0" ? doctors[0] : doctors[1];
+  const firstName = profile.preferredName || profile.name.split(" ")[0];
+
+  useEffect(() => {
+    pickerScroll();
+    if (manageFocus.current) {
+      mainHeading.current?.focus({ preventScroll: true });
+      manageFocus.current = false;
+    }
+    function pickerScroll() { scroller.current?.scrollTo(0, 0); }
+  }, [page]);
+  useEffect(() => {
+    const element = dialog.current;
+    if (modal && element && !element.open) element.showModal();
+    if (!modal && element?.open) element.close();
+  }, [modal]);
+
+  function navigate(next: number) {
+    setModal(null);
+    if (next !== page) manageFocus.current = true;
+    setPage(next);
+  }
+  function records(next: "Orders" | "Prescriptions") { setTab(next); navigate(2); }
+  function showInfo(title: string, text: string) { setModal({ kind: "info", title, text }); }
+  function openThread(id: string) {
+    setRead((current) => current.includes(id) ? current : [...current, id]);
+    setDraft("");
+    setModal({ kind: "thread", id });
+  }
+  function sendReply(event: FormEvent, id: string) {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    setReplies((current) => ({ ...current, [id]: [...(current[id] ?? []), draft.trim()] }));
+    setDraft("");
+  }
+  const modalTitle = modal?.kind === "healthHelp" ? "Quick Help" : modal?.kind === "kit" ? "MedConnect UI kit" : modal?.kind === "notifications" ? "Notifications" : modal?.kind === "delivery" ? "Track delivery" : modal?.kind === "appointment" ? "Appointment details" : modal?.kind === "account" ? "Personal information" : modal?.kind === "logout" ? "Log out?" : selectedThread?.name ?? modal?.title;
+
+  return <div className="min-h-dvh bg-canvas text-ink md:[background-image:radial-gradient(ellipse_at_85%_22%,#eaf3dc_0%,transparent_42%),radial-gradient(ellipse_at_75%_100%,#f9e9dc_0%,transparent_33%)]">
+    <header className="mx-auto hidden h-[77px] max-w-[1600px] items-center justify-between border-b border-[#dce2d5] px-8 md:flex xl:px-16">
+      <Brand/>
+      <div className="flex items-center gap-2.5 rounded-full border border-[#dae2d2] bg-white px-4 py-2 text-sm font-bold"><span className="size-2 rounded-full bg-lime"/><span>Patient experience</span></div>
+    </header>
+
+    <div className="relative mx-auto grid max-w-[1120px] items-center md:grid-cols-[minmax(0,1fr)_minmax(350px,432px)] md:gap-9 md:px-8 md:py-6 lg:gap-20 xl:gap-[108px] xl:px-12">
+      <aside className="hidden md:block">
+        <div className="mb-5 flex items-center gap-2.5 text-sm font-extrabold tracking-[.13em] text-[#456908] uppercase"><span className="h-px w-7 bg-[#628626]"/> Connected healthcare</div>
+        <p className="text-[clamp(39px,5.1vw,76px)] leading-[.99] font-extrabold tracking-[-.078em]">Care that<br/>comes to <span className="text-[#446b0e]">you.</span></p>
+        <p className="mt-5 max-w-[325px] text-[16px] leading-relaxed text-muted">From the first consultation to your doorstep. One connected experience for everyday care.</p>
+        <div className="mt-8 mb-2 flex max-w-[350px] items-center justify-between gap-2 border-b border-[#dce2d5] pb-3 text-sm font-extrabold tracking-[.08em] uppercase"><span>Patient flow</span><span className="text-muted">0{previewNav.length} screens</span></div>
+        <nav aria-label="Patient flow preview" className="max-w-[350px] space-y-0.5">
+          {previewNav.map((item, i) => <button key={item.label} onClick={() => navigate(i)} aria-current={page === i ? "page" : undefined} className={`${control} flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold ${page === i ? "bg-[#e9f4d5] text-[#315007]" : "text-[#41473e] hover:bg-white"}`}>
+            <span className="w-6 text-sm font-bold tabular-nums">0{i + 1}</span><Icon name={item.icon} size={17}/><span className="flex-1">{item.title}</span><Icon name={page === i ? "upRight" : "chevron"} size={16}/>
+          </button>)}
+        </nav>
+        <button onClick={() => setModal({ kind: "kit" })} className={`${control} mt-6 flex min-h-11 items-center gap-2.5 rounded-xl border border-[#dce2d5] bg-white px-3.5 text-sm font-extrabold hover:bg-[#e9f4d5]`}><Icon name="layers" size={17}/> Explore the UI kit <Icon name="upRight" size={15}/></button>
+      </aside>
+
+      <div className="relative mx-auto w-full max-w-[520px] md:max-w-[432px]">
+        <div aria-hidden="true" className="pointer-events-none absolute -inset-y-2 -inset-x-8 hidden rounded-[52px] opacity-45 md:block [background-image:radial-gradient(#879879_1px,transparent_1px)] [background-size:15px_15px] [mask-image:linear-gradient(transparent,#000_22%,#000_78%,transparent)]"/>
+        <div className="relative flex h-dvh min-h-0 flex-col overflow-hidden bg-canvas md:h-[clamp(650px,calc(100dvh-155px),960px)] md:rounded-[37px] md:border-[6px] md:border-ink md:shadow-[0_18px_55px_-24px_#31421f80,0_0_0_1px_#171c14]">
+          <div aria-hidden="true" className="hidden h-7 shrink-0 items-end justify-between px-7 text-sm font-extrabold md:flex"><span>9:41</span><div className="h-3 w-[66px] self-start rounded-b-xl bg-ink"/><div className="flex items-center gap-1.5"><svg width="26" height="14" viewBox="0 0 26 14" fill="currentColor"><path d="M1 8h2v4H1zm4-2h2v6H5zm4-2h2v8H9zm4-2h2v10h-2z"/><path d="M17 6a7 7 0 0 1 9 0l-1 1.5a5 5 0 0 0-7 0zm2 3a4 4 0 0 1 5 0l-2.5 3z"/></svg><svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x=".75" y="2.5" width="13" height="7" rx="1.5" stroke="currentColor"/><rect x="2" y="3.75" width="10.5" height="4.5" rx=".7" fill="currentColor"/><path d="M15 5v2" stroke="currentColor" strokeLinecap="round"/></svg></div></div>
+          <div className="flex shrink-0 items-center justify-between px-5 pt-[max(5px,env(safe-area-inset-top))] pb-1">
+            <Brand small/>
+            <button aria-label={notice ? "Notifications, new update" : "Notifications"} onClick={() => { setNotice(false); setModal({ kind: "notifications" }); }} className={`${control} relative grid size-11 place-items-center rounded-[15px] border border-line bg-white hover:bg-[#eef4e5]`}><Icon name="bell" size={19}/>{notice && <span className="absolute top-2 right-2 size-2 rounded-full border border-white bg-alert"/>}</button>
+          </div>
+
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#ccd5c4_transparent]">
+            <main ref={mainHeading} tabIndex={-1} aria-label={previewNav[page].title} className="space-y-3.5 px-5 pt-2 pb-3 focus:outline-none">
+                {page === healthPage && <HealthPage onBack={() => navigate(0)} onHelp={() => setModal({ kind: "healthHelp" })}/>}
+                {page === 0 && <>
+                  <Heading title={`Hello, ${firstName}.`} desc="How can we help you today?"/>
+                  <section className="relative isolate overflow-hidden rounded-[22px] bg-ink px-4 py-4 text-white [background-image:radial-gradient(ellipse_at_85%_55%,#293d15,transparent_62%)]">
+                    <HeroArt/>
+                    <div className="relative max-w-[66%]">
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold tracking-[.1em] text-highlight uppercase"><span className="size-1.5 rounded-full bg-highlight"/> Connected care</div>
+                      <h2 className="text-[25px] leading-[1.04] font-extrabold tracking-[-.05em]">Your doctor,<br/>one tap away.</h2>
+                      <Button onClick={() => navigate(1)} className="mt-3 focus-visible:outline-white">Book a consult <Icon name="arrow" size={16}/></Button>
+                    </div>
+                  </section>
+                  <section aria-label="Youth health" className="overflow-hidden rounded-[19px] border border-[#d6e6bc] bg-[#edf6df]">
+                    <button type="button" onClick={() => navigate(healthPage)} className={`${control} flex min-h-11 w-full items-center gap-2.5 rounded-t-[18px] p-2.5 text-left hover:bg-[#e5f2d1]`}>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#dceebd] text-[#365b09]"><Icon name="book" size={19}/></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold">Know Your Health</strong><span className="block text-sm text-muted">Sexual health tips and riddles</span></span><Icon name="arrow" size={17}/>
+                    </button>
+                    <button type="button" onClick={() => setModal({ kind: "healthHelp" })} className={`${control} flex min-h-11 w-full items-center gap-2 rounded-b-[18px] border-t border-[#d6e6bc] px-3 text-left text-sm font-extrabold text-[#456908] hover:bg-[#e5f2d1]`}><Icon name="clock" size={16}/> Quick Help</button>
+                  </section>
+                  <section className="space-y-2">
+                    <Section title="Care services"/>
+                    <div className="grid grid-cols-2 gap-2">
+                      {services.map((item, i) => {
+                        const content = <><div className="mb-2 flex items-center justify-between gap-1"><span className={`grid size-8 shrink-0 place-items-center rounded-[10px] ${item.color}`}><Icon name={item.icon} size={18}/></span>{i < 2 && <span className="text-[#56634b]"><Icon name="upRight" size={16}/></span>}</div><span className="block text-sm leading-tight font-extrabold">{item.title}</span>{item.desc ? <span className="mt-0.5 block text-sm leading-tight text-muted">{item.desc}</span> : <span className="mt-1 block"><Chip>Coming soon</Chip></span>}</>;
+                        return i < 2 ? <button key={item.title} onClick={() => i === 0 ? navigate(1) : records("Orders")} className={`${card} ${control} p-2.5 text-left hover:border-[#91b66d] hover:bg-[#fafff5]`}>{content}</button> : <div key={item.title} className={`${card} p-2.5`}>{content}</div>;
+                      })}
+                    </div>
+                  </section>
+                  <section className="space-y-2">
+                    <Section title="Active delivery" action={<RailLink onClick={() => setModal({ kind: "delivery" })}>Track order</RailLink>}/>
+                    <button onClick={() => setModal({ kind: "delivery" })} className={`${card} ${control} flex w-full flex-wrap items-center gap-2.5 p-2.5 text-left hover:border-[#eda875]`}>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#ffecdd] text-[#913d10]"><Icon name="bike" size={20}/></span><span className="min-w-[125px] flex-1"><span className="block text-sm font-extrabold">{order.title}</span><span className="block text-sm text-muted">#{order.id} · {order.eta}</span></span><Chip tone="orange">{order.state}</Chip>
+                    </button>
+                  </section>
+                </>}
+
+                {page === 1 && <>
+                  <Heading title="Appointments" desc="Manage your upcoming consultations."/>
+                  <Section title="Upcoming" action={<Chip tone="lime">{doctors.length} scheduled</Chip>}/>
+                  {doctors.map((doctor, i) => {
+                    const pending = i === 1 && !paid;
+                    return <article key={doctor.name} className={`${card} space-y-3 p-3.5`}>
+                      <div className="flex items-center gap-2.5"><Avatar {...doctor}/><div className="min-w-0 flex-1"><h3 className="text-[15px] font-extrabold">{doctor.name}</h3><p className="text-sm text-muted">{doctor.role}</p></div></div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5"><div className="flex items-center gap-1.5 text-sm text-muted"><Icon name="calendar" size={16}/>{demoDate(doctor.offset)} · {doctor.time}</div><Chip tone={pending ? "orange" : "lime"}>{pending ? "Pending Payment" : "Confirmed"}</Chip></div>
+                      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm text-muted">Consultation fee</p><p className="text-lg font-extrabold tabular-nums">${doctor.fee.toFixed(2)}</p></div><Button onClick={() => setModal({ kind: "appointment", id: String(i) })}>{pending ? "Review payment" : "View appointment"} <Icon name="arrow" size={15}/></Button></div>
+                    </article>;
+                  })}
+                  <Button variant="outline" className="w-full" onClick={() => showInfo("Book a consultation", "This preview includes two sample consultations. Live appointment booking isn’t connected.")}><Icon name="calendar" size={17}/> New consultation</Button>
+                </>}
+
+                {page === 2 && <>
+                  <Heading title="Records" desc="Your orders and prescriptions, together."/>
+                  <div role="tablist" aria-label="Record categories" className="grid grid-cols-2 rounded-xl border border-line bg-white p-1">
+                    {(["Orders", "Prescriptions"] as const).map((item, i) => <button key={item} id={`tab-${item}`} ref={(element) => { tabs.current[i] = element; }} role="tab" aria-controls="records-panel" aria-selected={tab === item} tabIndex={tab === item ? 0 : -1} onClick={() => setTab(item)} onKeyDown={(event) => { const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : ["ArrowLeft", "ArrowRight"].includes(event.key) ? 1 - i : -1; if (next < 0) return; event.preventDefault(); setTab(next === 0 ? "Orders" : "Prescriptions"); tabs.current[next]?.focus(); }} className={`${control} min-h-11 rounded-md border-b-2 text-sm font-extrabold ${tab === item ? "border-[#537c11] bg-[#e9f4d5] text-[#315007]" : "border-transparent text-muted hover:bg-canvas"}`}>{item}</button>)}
+                  </div>
+                  <div id="records-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="space-y-2.5 rounded-xl">
+                    {tab === "Orders" ? <>
+                      <Section title="Order history"/>
+                      {[{ ...order, date: "Today", icon: "bike" }, { id: "MC-1982", title: "Pharmacy delivery", state: "Delivered", date: demoDate(-6), icon: "pill" }].map((item) => <button key={item.id} onClick={() => item.id === order.id ? setModal({ kind: "delivery" }) : showInfo(`Order #${item.id}`, `Delivered ${item.date}. This sample pharmacy order is complete.`)} className={`${card} ${control} flex w-full flex-wrap items-center gap-2.5 p-3 text-left hover:border-[#91b66d]`}><Avatar initials={item.icon === "bike" ? "01" : "02"}/><span className="min-w-[125px] flex-1"><span className="block text-sm font-extrabold">{item.title}</span><span className="block text-sm text-muted">#{item.id} · {item.date}</span></span><Chip tone={item.id === order.id ? "orange" : "lime"}>{item.state}</Chip></button>)}
+                    </> : <div className={`${card} space-y-4 px-4 py-8 text-center`}><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#e8f5d4] text-[#365b09]"><Icon name="records" size={26}/></span><div><h2 className="text-lg font-extrabold">No prescriptions yet</h2><p className="mt-1 text-sm text-muted">Prescriptions from your consultations will appear here.</p></div><div className="flex flex-wrap justify-center gap-2"><Button onClick={() => navigate(1)}>Book a consult</Button><Button variant="outline" onClick={() => { setTab("Orders"); tabs.current[0]?.focus(); }}>View orders</Button></div></div>}
+                  </div>
+                </>}
+
+                {page === 3 && <>
+                  <Heading title="Messages" desc="Stay in touch with your care team."/>
+                  <Section title="Inbox" action={<Chip tone="lime">{unread ? `${unread} unread` : "All caught up"}</Chip>}/>
+                  <div className={`${card} divide-y divide-line`}>
+                    {threads.map((thread) => {
+                      const count = read.includes(thread.id) ? 0 : thread.unread;
+                      const lastReply = replies[thread.id]?.at(-1);
+                      return <button key={thread.id} onClick={() => openThread(thread.id)} className={`${control} flex w-full items-start gap-2.5 rounded-[18px] p-3 text-left hover:bg-[#f4f8ed]`}><Avatar {...thread}/><span className="min-w-0 flex-1"><span className="block text-sm font-extrabold">{thread.name}</span><span className="mt-1 block"><Chip>{thread.role}</Chip></span><span className="mt-1 line-clamp-2 text-sm text-muted">{lastReply ? `You: ${lastReply}` : thread.preview}</span></span><span className="flex shrink-0 flex-col items-end gap-2 text-sm text-muted">{lastReply ? "Just now" : thread.time}{count > 0 && <span aria-label={`${count} unread`} className="grid min-w-5 place-items-center rounded-full bg-lime px-1 text-xs leading-5 font-extrabold text-ink">{count}</span>}</span></button>;
+                    })}
+                  </div>
+                </>}
+
+                {page === 4 && <>
+                  <Heading title="Profile" desc="Your health snapshot and account settings."/>
+                  <div className={`${card} flex items-center gap-3 p-3`}><ProfileAvatar avatar={profile.avatar} name={profile.name}/><div className="min-w-0 flex-1"><h2 className="text-lg font-extrabold break-words">{profile.name}</h2><p className="text-sm break-all text-muted">{profile.email}</p></div><Button variant="outline" onClick={() => { setProfileNotice(""); setModal({ kind: "account" }); }}>Edit</Button></div>
+                  <div role="status">{profileNotice && <p className="rounded-xl bg-[#e9f4d5] px-3 py-2 text-sm font-bold text-[#365b09]">{profileNotice}</p>}</div>
+                  <Section title="Latest vitals" action={<Chip>Sample values</Chip>}/>
+                  <div className={`${card} grid grid-cols-[repeat(auto-fit,minmax(58px,1fr))] gap-x-1 gap-y-3 p-2.5`}>
+                    {vitals.map(([key, value, unit]) => <div key={key} className="flex flex-col gap-1 text-center"><span className="flex min-h-9 items-end justify-center text-sm leading-tight font-bold text-muted">{key}</span><strong className="text-sm tabular-nums">{value}</strong><span className="text-sm text-muted">{unit}</span></div>)}
+                  </div>
+                  <Section title="Account & security"/>
+                  <div className={`${card} divide-y divide-line`}>
+                    {[["Personal information", "user", () => { setProfileNotice(""); setModal({ kind: "account" }); }], ["Privacy & security", "lock", () => showInfo("Privacy & security", "Your account profile is saved. The appointments, delivery, vitals, and messages shown here are samples, not your medical records.")], ["Help & support", "shield", () => { navigate(3); openThread("support"); }], ["Explore the UI kit", "layers", () => setModal({ kind: "kit" })]].map(([label, icon, action]) => <button key={String(label)} onClick={action as () => void} className={`${control} flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-extrabold hover:bg-[#f4f8ed]`}><Icon name={String(icon)} size={17}/><span className="flex-1">{String(label)}</span><Icon name="chevron" size={16}/></button>)}
+                  </div>
+                  <button onClick={() => setModal({ kind: "logout" })} className={`${control} flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#efcdb8] bg-[#fff7f1] text-sm font-extrabold text-[#923b0d] hover:bg-[#ffecdd]`}><Icon name="logout" size={17}/> Log Out</button>
+                </>}
+            </main>
+          </div>
+
+          <div className="shrink-0 px-3.5 pt-1.5 pb-[max(9px,env(safe-area-inset-bottom))]"><nav aria-label="Patient app" className="grid grid-cols-5 gap-0.5 rounded-full border border-line bg-white p-1.5 shadow-[0_5px_20px_#26312113]">
+            {nav.map((item, i) => <button key={item.label} aria-current={page === i ? "page" : undefined} aria-label={item.label === "Chats" && unread ? `Chats, ${unread} unread` : undefined} onClick={() => navigate(i)} className={`${control} relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full py-1 ${page === i ? "bg-lime text-ink hover:bg-highlight active:bg-[#75b811]" : "text-[#444b40] hover:bg-[#edf4e3] active:bg-[#e1ebd4]"}`}><span className="relative"><Icon name={item.icon} size={17}/>{i === 3 && unread > 0 && <span className="absolute -top-0.5 -right-1 size-2 rounded-full border border-white bg-alert"/>}</span><span className="text-[14px] leading-tight font-extrabold tracking-[-.065em] whitespace-nowrap">{item.label}</span></button>)}
+          </nav></div>
+        </div>
+      </div>
+    </div>
+
+    <footer className="mx-auto hidden min-h-[54px] max-w-[1600px] items-center justify-between border-t border-[#dce2d5] px-8 text-sm font-bold text-muted md:flex xl:px-16"><span>Designed by <strong className="text-ink">Brandit Volensque</strong></span><span className="flex items-center gap-2"><Icon name="phone" size={16}/> 1080 × 2400 <span aria-hidden="true">/</span> Mobile reference</span></footer>
+
+    <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => setModal(null)} onClick={(event) => { if (event.target === event.currentTarget) setModal(null); }} className="m-auto max-h-[85dvh] w-[calc(100%-24px)] max-w-[470px] overscroll-contain rounded-[24px] border border-line bg-white p-0 text-ink shadow-2xl backdrop:bg-[#0d0d0d99]">
+      {modal && <div className="p-4 sm:p-5">
+        <header className="mb-4 flex items-center justify-between gap-2"><h2 id="dialog-title" className="text-xl font-extrabold tracking-[-.04em]">{modalTitle}</h2><button autoFocus onClick={() => setModal(null)} aria-label="Close dialog" className={`${control} grid size-11 shrink-0 place-items-center rounded-full bg-canvas hover:bg-[#e9f4d5]`}><Icon name="close"/></button></header>
+        {modal.kind === "healthHelp" && <div className="space-y-2.5 text-sm leading-relaxed">
+          <p className="text-muted">You don’t have to figure this out alone. Here’s where to start. This guide doesn’t provide live or emergency care.</p>
+          {helpTopics.map((item, i) => <section key={item.title} className={`rounded-xl border p-3 ${i < 3 ? "border-[#efcdb8] bg-[#fff7f0]" : "border-line bg-canvas"}`}><h3 className="font-extrabold">{item.title}</h3><p className="mt-1 text-muted">{item.text}</p></section>)}
+          <a className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 font-extrabold text-[#456908] underline underline-offset-4" href="https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)" target="_blank" rel="noreferrer">WHO: Prevention and testing <Icon name="upRight" size={15}/><span className="sr-only"> (opens in a new tab)</span></a>
+        </div>}
+        {modal.kind === "kit" && <div className="space-y-4 text-sm">
+          <p className="text-muted">Patient experience · 1080 × 2400 reference · Brandit Volensque</p>
+          <section className="space-y-2"><Section title="Color tokens"/><div className="grid grid-cols-2 gap-2 min-[390px]:grid-cols-3">{swatches.map(([label, value]) => <div key={label} className={`${card} p-2`}><div className="mb-1 h-8 rounded-lg border border-line" style={{ backgroundColor: value }}/><p className="font-extrabold">{label}</p><p className="text-muted">{value}</p></div>)}</div></section>
+          <section className="space-y-2"><Section title="Type & components"/><p className="text-[24px] font-extrabold tracking-tight">Plus Jakarta Sans</p><p className="tabular-nums">Body and labels · 14px <strong>$45.00</strong></p><div className="flex flex-wrap items-center gap-2"><Button onClick={() => navigate(1)}>Primary action</Button><Button variant="outline" onClick={() => records("Orders")}>Secondary action</Button></div><div className="flex flex-wrap gap-2"><Chip tone="lime">Confirmed</Chip><Chip tone="orange">Pending Payment</Chip><Chip>Coming soon</Chip></div></section>
+        </div>}
+        {modal.kind === "notifications" && <button onClick={() => setModal({ kind: "delivery" })} className={`${card} ${control} flex min-h-11 w-full items-center gap-3 p-3 text-left hover:bg-canvas`}><Icon name="bike"/><span className="flex-1 text-sm"><strong className="block">Your delivery is on the way</strong><span className="text-muted">Order #{order.id} · ETA {order.eta}</span></span><Icon name="chevron" size={16}/></button>}
+        {modal.kind === "delivery" && <div className="space-y-4"><div className="rounded-xl bg-[#fff1e6] p-3"><Chip tone="orange">{order.state}</Chip><p className="mt-2 text-xl font-extrabold tabular-nums">Arrives in {order.eta}</p><p className="text-sm text-muted">{order.title} · #{order.id}</p></div><ol className="space-y-3 text-sm font-bold">{["Order received", "Packed by the pharmacy", "Motorbike courier en route", "Delivered"].map((step, i) => <li key={step} className="flex items-center gap-2" aria-current={i === 2 ? "step" : undefined}><span className={`grid size-7 place-items-center rounded-full ${i < 2 ? "bg-[#e8f5d4] text-[#365b09]" : i === 2 ? "bg-[#ffecdd] text-[#913d10]" : "bg-canvas text-muted"}`}><Icon name={i < 2 ? "check" : i === 2 ? "bike" : "clock"} size={15}/></span>{step}</li>)}</ol><Button variant="outline" onClick={() => records("Orders")}>View order history</Button></div>}
+        {modal.kind === "appointment" && <div className="space-y-4 text-sm"><div className="flex items-center gap-2.5"><Avatar {...activeDoctor}/><div><strong>{activeDoctor.name}</strong><p className="text-muted">{activeDoctor.role}</p></div></div><p>{demoDate(activeDoctor.offset)} · {activeDoctor.time}</p><p className="font-extrabold tabular-nums">Consultation fee: ${activeDoctor.fee.toFixed(2)}</p>{modal.id === "1" && !paid ? <><p className="text-muted">Simulate payment to confirm this sample appointment. No charge will be made.</p><Button onClick={() => { setPaid(true); setModal(null); }}>Simulate payment</Button></> : <><Chip tone="lime">Confirmed</Chip><div><Button variant="outline" onClick={() => modal.id === "0" ? openThread("maya") : showInfo("Contact this clinic", "Direct messaging for this sample clinic isn’t connected. Patient Support is available in the Chats preview.")}>Contact care team</Button></div></>}</div>}
+        {modal.kind === "thread" && selectedThread && <div className="space-y-3"><Chip>{selectedThread.role}</Chip><div className="max-h-[36dvh] space-y-2 overflow-y-auto" role="log" aria-label="Conversation"><p className="max-w-[90%] rounded-xl bg-canvas p-3 text-sm break-words">{selectedThread.preview}</p>{(replies[selectedThread.id] ?? []).map((reply, i) => <p key={i} className="ml-auto w-fit max-w-[90%] rounded-xl bg-[#e9f4d5] p-3 text-sm break-words">{reply}</p>)}</div><form onSubmit={(event) => sendReply(event, selectedThread.id)} className="flex gap-2"><input aria-label="Reply" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a reply..." className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#a4aa9e] px-3 text-sm" required maxLength={500}/><Button type="submit">Send</Button></form><p className="text-sm text-muted">Demo replies stay in this session and are not sent.</p></div>}
+        {modal.kind === "account" && <ProfileEditor profile={profile} onSave={(next) => { onProfile(next); setModal(null); setProfileNotice("Profile saved."); }}/>}
+        {modal.kind === "logout" && <PatientLogout onLogout={onLogout} onCancel={() => setModal(null)}/>}
+        {modal.kind === "info" && <p className="text-sm leading-relaxed text-muted">{modal.text}</p>}
+      </div>}
+    </dialog>
+  </div>;
+}
+'use client'
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { PatientProfile } from "@/lib/patient-profile";
+import ProfileEditor, { PatientLogout, ProfileAvatar } from "./ProfileEditor";
+
+const paths: Record<string, ReactNode> = {
+  home: <><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></>,
+  records: <><path d="M6 3h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M13 3v5h5M8 12h6m-6 4h6"/></>,
+  chat: <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-3.4A8.5 8.5 0 1 1 21 11.5ZM8 11h8m-8 4h5"/>,
+  user: <><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></>,
+  arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
+  upRight: <path d="M6 18 18 6M8 6h10v10"/>,
+  chevron: <path d="m9 6 6 6-6 6"/>,
+  bell: <><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></>,
+  stethoscope: <><path d="M6 3H4v5a5 5 0 0 0 10 0V3h-2m-3 10v3a4 4 0 0 0 8 0v-2"/><circle cx="17" cy="12" r="2"/><path d="M6 2v3m6-3v3"/></>,
+  pill: <><path d="M8 20a5 5 0 0 1-4-8L12 4a5 5 0 0 1 7 7l-8 8a5 5 0 0 1-3 1Z"/><path d="m8 8 7 7"/></>,
+  flask: <path d="M9 3h6m-5 0v7L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 10V3M8 14h8"/>,
+  heart: <><path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-6 5 2 12 8 16 6-4 14-11 8-16Z"/><path d="M5 12h4l2-3 2 5 2-2h4"/></>,
+  bike: <><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17h7l3-7h3l1 7M8 12h6M6 9h4m6-2h2l1 3"/></>,
+  layers: <path d="m12 3 9 5-9 5-9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></>,
+  shield: <path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Zm-3 9 2 2 4-4"/>,
+  logout: <path d="M11 4H5v16h6m-2-8h12m-4-4 4 4-4 4"/>,
+  close: <path d="m6 6 12 12M18 6 6 18"/>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+  check: <path d="m5 12 4 4 10-10"/>,
+  phone: <><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></>,
+  book: <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/>,
+};
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{paths[name]}</svg>;
+}
+export function Brand({ small = false, onDark = false }: { small?: boolean; onDark?: boolean }) {
+  return <div className="flex items-center gap-2.5"><span className={`grid place-items-center rounded-[11px] ${onDark ? "size-12 bg-[#243617] text-highlight" : small ? "size-8 bg-ink text-highlight" : "size-10 bg-ink text-highlight"}`}><svg aria-hidden="true" width={small ? 20 : 26} height={small ? 20 : 26} viewBox="0 0 32 32" fill="none"><path d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9z" fill="currentColor"/><path d="M4 16h7l3-4 3 8 3-4h8" stroke="#0D0D0D" strokeWidth="1.5" strokeLinejoin="round"/></svg></span><span className={`font-extrabold tracking-[-.06em] ${onDark ? "text-[30px] text-white" : small ? "text-[19px]" : "text-[23px]"}`}>MedConnect<span className={onDark ? "text-highlight" : "text-[#507907]"}>.</span></span></div>;
+}
+function HeroArt() {
+  return <svg aria-hidden="true" viewBox="0 0 210 185" className="pointer-events-none absolute inset-y-0 right-0 h-full w-[49%]">
+    <defs>
+      <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0v15" stroke="#A3E635" strokeOpacity=".20" fill="none"/></pattern>
+      <radialGradient id="fade"><stop stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/></radialGradient>
+      <mask id="art-mask"><rect width="210" height="185" fill="url(#fade)"/></mask>
+      <linearGradient id="face" x2=".9" y2="1"><stop stopColor="#D1FF7C"/><stop offset="1" stopColor="#84CC16"/></linearGradient>
+      <linearGradient id="side" x2="1" y2="1"><stop stopColor="#81BA25"/><stop offset="1" stopColor="#355708"/></linearGradient>
+    </defs>
+    <rect width="210" height="185" fill="url(#grid)" mask="url(#art-mask)"/>
+    <g fill="none" stroke="#8BBF44" strokeOpacity=".34"><circle cx="121" cy="93" r="65"/><circle cx="121" cy="93" r="78" strokeDasharray="3 5"/><path d="M18 109h39l8-14 8 22 10-32 8 24h93"/></g>
+    <g transform="translate(118 86) rotate(12)">
+      <path d="M-15-47h30q5 0 5 5v22h22q5 0 5 5v30q0 5-5 5H20v22q0 5-5 5h-30q-5 0-5-5V20h-22q-5 0-5-5v-30q0-5 5-5h22v-22q0-5 5-5Z" fill="url(#side)" transform="translate(9 12)"/>
+      <path d="M-15-47h30q5 0 5 5v22h22q5 0 5 5v30q0 5-5 5H20v22q0 5-5 5h-30q-5 0-5-5V20h-22q-5 0-5-5v-30q0-5 5-5h22v-22q0-5 5-5Z" fill="url(#face)" stroke="#DEFFA8" strokeWidth="1.2"/>
+      <path d="M-37 0h21l9-10 12 20L14 0h23" fill="none" stroke="#355708" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </g>
+    <g stroke="#BBF366" strokeWidth="1.3"><path d="M172 35h12m-6-6v12M57 143h10m-5-5v10"/><circle cx="179" cy="130" r="2" fill="#BBF366"/></g>
+  </svg>;
+}
+
+const nav = [
+  { title: "Patient Home", label: "Home", icon: "home" },
+  { title: "Appointments", label: "Appts.", icon: "calendar" },
+  { title: "Records", label: "Records", icon: "records" },
+  { title: "Messages", label: "Chats", icon: "chat" },
+  { title: "Profile", label: "Profile", icon: "user" },
+];
+const healthPage = nav.length;
+const previewNav = [...nav, { title: "Know Your Health", label: "Health", icon: "book" }];
+const services = [
+  { title: "Consultation", desc: "Talk to a doctor", icon: "stethoscope", color: "bg-[#e8f5d4] text-[#365b09]" },
+  { title: "Medication", desc: "Order to your door", icon: "pill", color: "bg-[#ffecdd] text-[#913d10]" },
+  { title: "Lab tests", icon: "flask", color: "bg-[#ede9fb] text-[#5b4693]" },
+  { title: "Health checkup", icon: "heart", color: "bg-[#e9efed] text-[#38574e]" },
+];
+const doctors = [
+  { name: "Dr. Maya Chen", initials: "MC", role: "General practitioner", color: "bg-[#e8f5d4] text-[#365b09]", fee: 45, offset: 1, time: "10:30 AM" },
+  { name: "Dr. Daniel Okafor", initials: "DO", role: "Dermatologist", color: "bg-[#ede9fb] text-[#5b4693]", fee: 60, offset: 3, time: "2:00 PM" },
+];
+const threads = [
+  { id: "maya", name: "Dr. Maya Chen", initials: "MC", role: "Doctor", preview: "Hi Alex! Please bring your medication list to our appointment.", time: "10:24 AM", unread: 2, color: "bg-[#e8f5d4] text-[#365b09]" },
+  { id: "pharmacy", name: "MedConnect Pharmacy", initials: "MP", role: "Pharmacy", preview: "Your order has left the pharmacy and is on its way.", time: "9:15 AM", unread: 1, color: "bg-[#ffecdd] text-[#913d10]" },
+  { id: "support", name: "Patient Support", initials: "PS", role: "Support", preview: "Let us know if you need anything else.", time: "Yesterday", unread: 0, color: "bg-[#ede9fb] text-[#5b4693]" },
+];
+const vitals = [["BP", "118/76", "mmHg"], ["Blood Sugar", "94", "mg/dL"], ["Weight", "68", "kg"], ["Height", "172", "cm"], ["Temp", "36.7", "°C"]];
+const swatches = [["Matte Black", "#0D0D0D"], ["Primary Lime", "#84CC16"], ["Highlight Lime", "#A3E635"], ["Alert Orange", "#F97316"], ["Canvas", "#F7F8F5"], ["Card", "#FFFFFF"], ["Border", "#E5E7EB"]];
+const order = { id: "MC-2048", title: "Pharmacy delivery", state: "On the way", eta: "15–20 min" };
+const card = "rounded-[19px] border border-line bg-white";
+const control = "cursor-pointer liquid-glass";
+
+function Chip({ children, tone = "neutral" }: { children: ReactNode; tone?: "lime" | "orange" | "neutral" }) {
+  const colors = { neutral: "bg-[#eff1eb] text-[#4e5549]", lime: "bg-[#e9f7cf] text-[#355709]", orange: "bg-[#ffebde] text-[#923b0d]" };
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs leading-tight font-bold ${colors[tone]}`}>{children}</span>;
+}
+function Button({ children, onClick, variant = "lime", type = "button", className = "" }: { children: ReactNode; onClick?: () => void; variant?: "lime" | "outline"; type?: "button" | "submit"; className?: string }) {
+  return <button type={type} onClick={onClick} className={`${control} inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold ${variant === "lime" ? "bg-lime text-ink hover:bg-highlight active:bg-[#75b811]" : "border border-line bg-white text-ink hover:bg-[#eef2e8] active:bg-[#e6ebdf]"} ${className}`}>{children}</button>;
+}
+function Avatar({ initials, color = "bg-[#e8f5d4] text-[#365b09]", large = false }: { initials: string; color?: string; large?: boolean }) {
+  return <span className={`grid shrink-0 place-items-center font-extrabold ${large ? "size-[62px] rounded-[20px] text-xl" : "size-11 rounded-[14px] text-sm"} ${color}`}>{initials}</span>;
+}
+function Heading({ label, title, desc }: { label?: string; title: string; desc?: string }) {
+  return <div>{label && <p className="mb-1 text-sm font-extrabold tracking-[.12em] text-[#4d641f] uppercase">{label}</p>}<h1 className="text-[30px] leading-tight font-extrabold tracking-[-.055em]">{title}</h1>{desc && <p className="mt-1 text-sm text-muted">{desc}</p>}</div>;
+}
+function Section({ title, action }: { title: string; action?: ReactNode }) {
+  return <div className="flex min-h-8 items-center justify-between gap-2"><h2 className="text-[19px] font-extrabold tracking-[-.04em]">{title}</h2>{action}</div>;
+}
+function RailLink({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return <button onClick={onClick} className={`${control} -my-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sm font-extrabold text-[#456908] hover:bg-[#eaf4d9]`}>{children} <Icon name="arrow" size={15}/></button>;
+}
+function demoDate(offset: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric" }).format(date);
+}
+
+const riddles = [
+  { topic: "Protection", question: "I’m a barrier, not a pill. I help lower the risk of both pregnancy and many infections. What am I?", options: ["A vaccine", "A condom", "The birth control pill"], answer: 1, note: "Condoms lower the risk of pregnancy and many sexually transmitted infections (STIs) when used correctly every time. The birth control pill helps prevent pregnancy, but doesn’t protect against STIs." },
+  { topic: "Testing", question: "Someone can feel completely fine and still have me. A test can help find me. What am I?", options: ["A sprained ankle", "A sunburn", "A sexually transmitted infection"], answer: 2, note: "Many STIs, including chlamydia, can have no symptoms. Ask a healthcare professional what tests you need and when to take them." },
+  { topic: "Vaccines", question: "I help your body prepare to fight certain infections before you meet them. What am I?", options: ["A vaccine", "A painkiller", "An STI test"], answer: 0, note: "There are vaccines that protect against HPV and hepatitis B, two infections that can spread through sexual contact. A clinician can check if you’re due for either vaccine." },
+  { topic: "Consent", question: "I’m freely given, never forced, and anyone can change their mind at any time. What am I?", options: ["A promise you can’t take back", "Consent", "Silence"], answer: 1, note: "Consent means everyone freely agrees. Silence and pressure are not consent. It’s always okay to say no, wait, or stop, even if you said yes before." },
+];
+const healthTopics = [
+  { title: "Ways to prevent STIs", icon: "shield", text: "Condoms help reduce the chance of many STIs, but don’t fully protect against infections that can spread through skin contact, such as HPV or herpes. Ask a clinician about HPV and hepatitis B vaccines and whether you need testing." },
+  { title: "When to get tested", icon: "stethoscope", text: "Don’t wait for symptoms if you think you may have been exposed. A clinic can help you choose the right tests and timing. If you notice sores, unusual discharge, or pain when you pee, get checked rather than trying to diagnose it yourself." },
+  { title: "Consent and getting support", icon: "heart", text: "No one owes anyone sex. It’s okay to wait or change your mind. If someone pressures, threatens, or hurts you, it’s not your fault. A trusted adult, school nurse, counselor, or local clinic can help you find support." },
+];
+const helpTopics = [
+  { title: "If you’re unsafe or were hurt", text: "If you’re in immediate danger or badly hurt, call your local emergency number. If someone forced or pressured you, it wasn’t your fault. If you can, reach out to a trusted adult, a clinic, or a local sexual assault support service. You deserve help even if you’re not ready to talk about what happened." },
+  { title: "If you’re worried about HIV", text: "Contact a clinic or emergency department right away if you might have been exposed. Ask about PEP, medicine that can help prevent HIV after exposure. It must be started within 72 hours, and sooner is better." },
+  { title: "If you’re worried about pregnancy", text: "Contact a pharmacy or clinic as soon as you can. Some emergency contraception options can be used up to 5 days after unprotected sex. Emergency contraception doesn’t prevent STIs." },
+  { title: "If you need a test or have questions", text: "Talk to a healthcare professional, school nurse, or youth health clinic. Before sharing details, you can ask what they can keep private and when they have to tell someone." },
+];
+
+function HealthPage({ onBack, onHelp }: { onBack: () => void; onHelp: () => void }) {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const promptRef = useRef<HTMLHeadingElement>(null);
+  const changedStep = useRef(false);
+  const riddle = riddles[step];
+  const selected = answers[step];
+  const score = answers.filter((choice, index) => choice === riddles[index].answer).length;
+  useEffect(() => {
+    if (changedStep.current) {
+      promptRef.current?.focus();
+      changedStep.current = false;
+    }
+  }, [step]);
+  function goToStep(next: number) {
+    changedStep.current = true;
+    setStep(next);
+  }
+  return <>
+    <button type="button" onClick={onBack} className={`${control} -my-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-extrabold text-[#456908] hover:bg-[#eaf4d9]`}><span className="rotate-180"><Icon name="arrow" size={16}/></span> Back to home</button>
+    <section className="overflow-hidden rounded-[22px] bg-ink p-4 text-white [background-image:radial-gradient(ellipse_at_100%_0%,#38531b,transparent_64%)]">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-sm font-extrabold tracking-[.12em] text-highlight uppercase">Youth health guide</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#719849] bg-[#293e17] text-highlight"><Icon name="book"/></span>
+      </div>
+      <h1 className="text-[30px] leading-tight font-extrabold tracking-[-.055em]">Know Your Health</h1>
+      <p className="mt-2 text-sm leading-relaxed text-[#edf3e6]">Learn about sexual health, consent, and preventing infections. No personal questions, no pressure.</p>
+    </section>
+    <button type="button" onClick={onHelp} className={`${control} flex min-h-11 w-full items-center gap-3 rounded-[18px] border border-[#efcdb8] bg-[#fff1e6] p-3 text-left hover:bg-[#ffeadb]`}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#ffdfc7] text-[#8c390d]"><Icon name="clock" size={19}/></span>
+      <span className="min-w-0 flex-1"><strong className="block text-sm">Quick Help</strong><span className="block text-sm text-[#78350f]">Worried about something that happened?</span></span><Icon name="chevron" size={17}/>
+    </button>
+    <section aria-labelledby="quiz-title" className={`${card} space-y-3 p-3.5`}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="quiz-title" className="text-[19px] font-extrabold tracking-[-.04em]">Health riddles</h2><Chip tone="lime">{ariaQuizProgress(step)}</Chip></div>
+      <div aria-hidden="true" className="grid grid-cols-4 gap-1.5">{riddles.map((item, i) => <span key={item.topic} className={`h-1.5 rounded-full ${i < answers.length ? "bg-[#527b13]" : i === step ? "bg-lime" : "bg-[#e7ecdf]"}`}/>)}</div>
+      {riddle ? <>
+        <h3 ref={promptRef} tabIndex={-1} className="rounded text-base font-extrabold leading-snug"><span className="mb-1 block text-sm font-bold text-[#456908]">{riddle.topic}</span>{riddle.question}</h3>
+        <div className="grid gap-1.5" role="group" aria-label="Answer choices">
+          {riddle.options.map((option, i) => <button key={option} type="button" aria-disabled={selected !== undefined} onClick={() => { if (selected === undefined) setAnswers((current) => current.length === step ? [...current, i] : current); }} className={`${control} flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm font-bold ${selected !== undefined && i === riddle.answer ? "border-[#6c922f] bg-[#e9f7cf]" : selected === i ? "border-[#c38458] bg-[#fff1e6]" : "border-line bg-white aria-disabled:hover:bg-white hover:bg-canvas"} aria-disabled:cursor-default`}>
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#eef1e9] text-[#415a24]">{String.fromCharCode(65 + i)}</span><span className="flex-1">{option}</span>{selected !== undefined && i === riddle.answer && <Icon name="check" size={17}/>}
+          </button>)}
+        </div>
+        <div role="status" className={selected !== undefined ? "rounded-xl bg-[#f0f5e9] p-3 text-sm leading-relaxed" : undefined}>
+          {selected !== undefined && <><strong className="block">{selected === riddle.answer ? "That’s right!" : "Good try. Here’s the answer."}</strong>{riddle.note}</>}
+        </div>
+        {selected !== undefined && <Button onClick={() => goToStep(step + 1)} className="w-full">{step + 1 === riddles.length ? "See results" : "Next riddle"} <Icon name="arrow" size={16}/></Button>}
+      </> : <div className="space-y-2 rounded-xl bg-[#f0f5e9] p-3">
+        <h3 ref={promptRef} tabIndex={-1} className="rounded text-lg font-extrabold">You finished! {score} of {riddles.length} correct.</h3>
+        <p className="text-sm text-muted">The goal isn’t a perfect score. It’s knowing how to protect your health and where to get help.</p>
+        <Button variant="outline" onClick={() => { setAnswers([]); goToStep(0); }}>Play again</Button>
+      </div>}
+    </section>
+    <section aria-labelledby="health-basics" className="space-y-2">
+      <h2 id="health-basics" className="text-[19px] font-extrabold tracking-[-.04em]">Health basics</h2>
+      {healthTopics.map((item) => <details key={item.title} className={`${card} group`}><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[19px] px-3 py-2 text-sm font-extrabold hover:bg-[#f2f7e9] [&::-webkit-details-marker]:hidden"><span className="text-[#456908]"><Icon name={item.icon} size={18}/></span><span className="flex-1">{item.title}</span><span className="group-open:rotate-90"><Icon name="chevron" size={16}/></span></summary><p className="px-3 pb-3 text-sm leading-relaxed text-muted">{item.text}</p></details>)}
+      <a className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-extrabold text-[#456908] underline underline-offset-4" href="https://www.cdc.gov/sti/about/index.html" target="_blank" rel="noreferrer">CDC: About STIs <Icon name="upRight" size={15}/><span className="sr-only"> (opens in a new tab)</span></a>
+    </section>
+  </>;
+}
+function ariaQuizProgress(step: number) {
+  return step < riddles.length ? `Riddle ${step + 1} of ${riddles.length}` : "Complete";
+}
+
+type Modal = { kind: "kit" | "notifications" | "delivery" | "logout" | "info" | "account" | "thread" | "appointment" | "healthHelp"; id?: string; title?: string; text?: string };
+export default function App({ profile, onProfile, onLogout }: { profile: PatientProfile; onProfile: (profile: PatientProfile) => void; onLogout: () => void }) {
+  const [page, setPage] = useState(0);
+  const [tab, setTab] = useState<"Orders" | "Prescriptions">("Orders");
+  const [modal, setModal] = useState<Modal | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
+  const [read, setRead] = useState<string[]>([]);
+  const [replies, setReplies] = useState<Record<string, string[]>>({});
+  const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState(true);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const mainHeading = useRef<HTMLElement>(null);
+  const manageFocus = useRef(false);
+  const unread = threads.reduce((count, thread) => count + (read.includes(thread.id) ? 0 : thread.unread), 0);
+  const selectedThread = threads.find((thread) => thread.id === modal?.id);
+  const activeDoctor = modal?.id === "0" ? doctors[0] : doctors[1];
+  const firstName = profile.preferredName || profile.name.split(" ")[0];
+
+  useEffect(() => {
+    pickerScroll();
+    if (manageFocus.current) {
+      mainHeading.current?.focus({ preventScroll: true });
+      manageFocus.current = false;
+    }
+    function pickerScroll() { scroller.current?.scrollTo(0, 0); }
+  }, [page]);
+  useEffect(() => {
+    const element = dialog.current;
+    if (modal && element && !element.open) element.showModal();
+    if (!modal && element?.open) element.close();
+  }, [modal]);
+
+  function navigate(next: number) {
+    setModal(null);
+    if (next !== page) manageFocus.current = true;
+    setPage(next);
+  }
+  function records(next: "Orders" | "Prescriptions") { setTab(next); navigate(2); }
+  function showInfo(title: string, text: string) { setModal({ kind: "info", title, text }); }
+  function openThread(id: string) {
+    setRead((current) => current.includes(id) ? current : [...current, id]);
+    setDraft("");
+    setModal({ kind: "thread", id });
+  }
+  function sendReply(event: FormEvent, id: string) {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    setReplies((current) => ({ ...current, [id]: [...(current[id] ?? []), draft.trim()] }));
+    setDraft("");
+  }
+  const modalTitle = modal?.kind === "healthHelp" ? "Quick Help" : modal?.kind === "kit" ? "MedConnect UI kit" : modal?.kind === "notifications" ? "Notifications" : modal?.kind === "delivery" ? "Track delivery" : modal?.kind === "appointment" ? "Appointment details" : modal?.kind === "account" ? "Personal information" : modal?.kind === "logout" ? "Log out?" : selectedThread?.name ?? modal?.title;
+
+  return <div className="min-h-dvh bg-canvas text-ink md:[background-image:radial-gradient(ellipse_at_85%_22%,#eaf3dc_0%,transparent_42%),radial-gradient(ellipse_at_75%_100%,#f9e9dc_0%,transparent_33%)]">
+    <header className="mx-auto hidden h-[77px] max-w-[1600px] items-center justify-between border-b border-[#dce2d5] px-8 md:flex xl:px-16">
+      <Brand/>
+      <div className="flex items-center gap-2.5 rounded-full border border-[#dae2d2] bg-white px-4 py-2 text-sm font-bold"><span className="size-2 rounded-full bg-lime"/><span>Patient experience</span></div>
+    </header>
+
+    <div className="relative mx-auto grid max-w-[1120px] items-center md:grid-cols-[minmax(0,1fr)_minmax(350px,432px)] md:gap-9 md:px-8 md:py-6 lg:gap-20 xl:gap-[108px] xl:px-12">
+      <aside className="hidden md:block">
+        <div className="mb-5 flex items-center gap-2.5 text-sm font-extrabold tracking-[.13em] text-[#456908] uppercase"><span className="h-px w-7 bg-[#628626]"/> Connected healthcare</div>
+        <p className="text-[clamp(39px,5.1vw,76px)] leading-[.99] font-extrabold tracking-[-.078em]">Care that<br/>comes to <span className="text-[#446b0e]">you.</span></p>
+        <p className="mt-5 max-w-[325px] text-[16px] leading-relaxed text-muted">From the first consultation to your doorstep. One connected experience for everyday care.</p>
+        <div className="mt-8 mb-2 flex max-w-[350px] items-center justify-between gap-2 border-b border-[#dce2d5] pb-3 text-sm font-extrabold tracking-[.08em] uppercase"><span>Patient flow</span><span className="text-muted">0{previewNav.length} screens</span></div>
+        <nav aria-label="Patient flow preview" className="max-w-[350px] space-y-0.5">
+          {previewNav.map((item, i) => <button key={item.label} onClick={() => navigate(i)} aria-current={page === i ? "page" : undefined} className={`${control} flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold ${page === i ? "bg-[#e9f4d5] text-[#315007]" : "text-[#41473e] hover:bg-white"}`}>
+            <span className="w-6 text-sm font-bold tabular-nums">0{i + 1}</span><Icon name={item.icon} size={17}/><span className="flex-1">{item.title}</span><Icon name={page === i ? "upRight" : "chevron"} size={16}/>
+          </button>)}
+        </nav>
+        <button onClick={() => setModal({ kind: "kit" })} className={`${control} mt-6 flex min-h-11 items-center gap-2.5 rounded-xl border border-[#dce2d5] bg-white px-3.5 text-sm font-extrabold hover:bg-[#e9f4d5]`}><Icon name="layers" size={17}/> Explore the UI kit <Icon name="upRight" size={15}/></button>
+      </aside>
+
+      <div className="relative mx-auto w-full max-w-[520px] md:max-w-[432px]">
+        <div aria-hidden="true" className="pointer-events-none absolute -inset-y-2 -inset-x-8 hidden rounded-[52px] opacity-45 md:block [background-image:radial-gradient(#879879_1px,transparent_1px)] [background-size:15px_15px] [mask-image:linear-gradient(transparent,#000_22%,#000_78%,transparent)]"/>
+        <div className="relative flex h-dvh min-h-0 flex-col overflow-hidden bg-canvas md:h-[clamp(650px,calc(100dvh-155px),960px)] md:rounded-[37px] md:border-[6px] md:border-ink md:shadow-[0_18px_55px_-24px_#31421f80,0_0_0_1px_#171c14]">
+          <div aria-hidden="true" className="hidden h-7 shrink-0 items-end justify-between px-7 text-sm font-extrabold md:flex"><span>9:41</span><div className="h-3 w-[66px] self-start rounded-b-xl bg-ink"/><div className="flex items-center gap-1.5"><svg width="26" height="14" viewBox="0 0 26 14" fill="currentColor"><path d="M1 8h2v4H1zm4-2h2v6H5zm4-2h2v8H9zm4-2h2v10h-2z"/><path d="M17 6a7 7 0 0 1 9 0l-1 1.5a5 5 0 0 0-7 0zm2 3a4 4 0 0 1 5 0l-2.5 3z"/></svg><svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x=".75" y="2.5" width="13" height="7" rx="1.5" stroke="currentColor"/><rect x="2" y="3.75" width="10.5" height="4.5" rx=".7" fill="currentColor"/><path d="M15 5v2" stroke="currentColor" strokeLinecap="round"/></svg></div></div>
+          <div className="flex shrink-0 items-center justify-between px-5 pt-[max(5px,env(safe-area-inset-top))] pb-1">
+            <Brand small/>
+            <button aria-label={notice ? "Notifications, new update" : "Notifications"} onClick={() => { setNotice(false); setModal({ kind: "notifications" }); }} className={`${control} relative grid size-11 place-items-center rounded-[15px] border border-line bg-white hover:bg-[#eef4e5]`}><Icon name="bell" size={19}/>{notice && <span className="absolute top-2 right-2 size-2 rounded-full border border-white bg-alert"/>}</button>
+          </div>
+
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:#ccd5c4_transparent]">
+            <main ref={mainHeading} tabIndex={-1} aria-label={previewNav[page].title} className="space-y-3.5 px-5 pt-2 pb-3 focus:outline-none">
+                {page === healthPage && <HealthPage onBack={() => navigate(0)} onHelp={() => setModal({ kind: "healthHelp" })}/>}
+                {page === 0 && <>
+                  <Heading title={`Hello, ${firstName}.`} desc="How can we help you today?"/>
+                  <section className="relative isolate overflow-hidden rounded-[22px] bg-ink px-4 py-4 text-white [background-image:radial-gradient(ellipse_at_85%_55%,#293d15,transparent_62%)]">
+                    <HeroArt/>
+                    <div className="relative max-w-[66%]">
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold tracking-[.1em] text-highlight uppercase"><span className="size-1.5 rounded-full bg-highlight"/> Connected care</div>
+                      <h2 className="text-[25px] leading-[1.04] font-extrabold tracking-[-.05em]">Your doctor,<br/>one tap away.</h2>
+                      <Button onClick={() => navigate(1)} className="mt-3 focus-visible:outline-white">Book a consult <Icon name="arrow" size={16}/></Button>
+                    </div>
+                  </section>
+                  <section aria-label="Youth health" className="overflow-hidden rounded-[19px] border border-[#d6e6bc] bg-[#edf6df]">
+                    <button type="button" onClick={() => navigate(healthPage)} className={`${control} flex min-h-11 w-full items-center gap-2.5 rounded-t-[18px] p-2.5 text-left hover:bg-[#e5f2d1]`}>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#dceebd] text-[#365b09]"><Icon name="book" size={19}/></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold">Know Your Health</strong><span className="block text-sm text-muted">Sexual health tips and riddles</span></span><Icon name="arrow" size={17}/>
+                    </button>
+                    <button type="button" onClick={() => setModal({ kind: "healthHelp" })} className={`${control} flex min-h-11 w-full items-center gap-2 rounded-b-[18px] border-t border-[#d6e6bc] px-3 text-left text-sm font-extrabold text-[#456908] hover:bg-[#e5f2d1]`}><Icon name="clock" size={16}/> Quick Help</button>
+                  </section>
+                  <section className="space-y-2">
+                    <Section title="Care services"/>
+                    <div className="grid grid-cols-2 gap-2">
+                      {services.map((item, i) => {
+                        const content = <><div className="mb-2 flex items-center justify-between gap-1"><span className={`grid size-8 shrink-0 place-items-center rounded-[10px] ${item.color}`}><Icon name={item.icon} size={18}/></span>{i < 2 && <span className="text-[#56634b]"><Icon name="upRight" size={16}/></span>}</div><span className="block text-sm leading-tight font-extrabold">{item.title}</span>{item.desc ? <span className="mt-0.5 block text-sm leading-tight text-muted">{item.desc}</span> : <span className="mt-1 block"><Chip>Coming soon</Chip></span>}</>;
+                        return i < 2 ? <button key={item.title} onClick={() => i === 0 ? navigate(1) : records("Orders")} className={`${card} ${control} p-2.5 text-left hover:border-[#91b66d] hover:bg-[#fafff5]`}>{content}</button> : <div key={item.title} className={`${card} p-2.5`}>{content}</div>;
+                      })}
+                    </div>
+                  </section>
+                  <section className="space-y-2">
+                    <Section title="Active delivery" action={<RailLink onClick={() => setModal({ kind: "delivery" })}>Track order</RailLink>}/>
+                    <button onClick={() => setModal({ kind: "delivery" })} className={`${card} ${control} flex w-full flex-wrap items-center gap-2.5 p-2.5 text-left hover:border-[#eda875]`}>
+                      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#ffecdd] text-[#913d10]"><Icon name="bike" size={20}/></span><span className="min-w-[125px] flex-1"><span className="block text-sm font-extrabold">{order.title}</span><span className="block text-sm text-muted">#{order.id} · {order.eta}</span></span><Chip tone="orange">{order.state}</Chip>
+                    </button>
+                  </section>
+                </>}
+
+                {page === 1 && <>
+                  <Heading title="Appointments" desc="Manage your upcoming consultations."/>
+                  <Section title="Upcoming" action={<Chip tone="lime">{doctors.length} scheduled</Chip>}/>
+                  {doctors.map((doctor, i) => {
+                    const pending = i === 1 && !paid;
+                    return <article key={doctor.name} className={`${card} space-y-3 p-3.5`}>
+                      <div className="flex items-center gap-2.5"><Avatar {...doctor}/><div className="min-w-0 flex-1"><h3 className="text-[15px] font-extrabold">{doctor.name}</h3><p className="text-sm text-muted">{doctor.role}</p></div></div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5"><div className="flex items-center gap-1.5 text-sm text-muted"><Icon name="calendar" size={16}/>{demoDate(doctor.offset)} · {doctor.time}</div><Chip tone={pending ? "orange" : "lime"}>{pending ? "Pending Payment" : "Confirmed"}</Chip></div>
+                      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm text-muted">Consultation fee</p><p className="text-lg font-extrabold tabular-nums">${doctor.fee.toFixed(2)}</p></div><Button onClick={() => setModal({ kind: "appointment", id: String(i) })}>{pending ? "Review payment" : "View appointment"} <Icon name="arrow" size={15}/></Button></div>
+                    </article>;
+                  })}
+                  <Button variant="outline" className="w-full" onClick={() => showInfo("Book a consultation", "This preview includes two sample consultations. Live appointment booking isn’t connected.")}><Icon name="calendar" size={17}/> New consultation</Button>
+                </>}
+
+                {page === 2 && <>
+                  <Heading title="Records" desc="Your orders and prescriptions, together."/>
+                  <div role="tablist" aria-label="Record categories" className="grid grid-cols-2 rounded-xl border border-line bg-white p-1">
+                    {(["Orders", "Prescriptions"] as const).map((item, i) => <button key={item} id={`tab-${item}`} ref={(element) => { tabs.current[i] = element; }} role="tab" aria-controls="records-panel" aria-selected={tab === item} tabIndex={tab === item ? 0 : -1} onClick={() => setTab(item)} onKeyDown={(event) => { const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : ["ArrowLeft", "ArrowRight"].includes(event.key) ? 1 - i : -1; if (next < 0) return; event.preventDefault(); setTab(next === 0 ? "Orders" : "Prescriptions"); tabs.current[next]?.focus(); }} className={`${control} min-h-11 rounded-md border-b-2 text-sm font-extrabold ${tab === item ? "border-[#537c11] bg-[#e9f4d5] text-[#315007]" : "border-transparent text-muted hover:bg-canvas"}`}>{item}</button>)}
+                  </div>
+                  <div id="records-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className="space-y-2.5 rounded-xl">
+                    {tab === "Orders" ? <>
+                      <Section title="Order history"/>
+                      {[{ ...order, date: "Today", icon: "bike" }, { id: "MC-1982", title: "Pharmacy delivery", state: "Delivered", date: demoDate(-6), icon: "pill" }].map((item) => <button key={item.id} onClick={() => item.id === order.id ? setModal({ kind: "delivery" }) : showInfo(`Order #${item.id}`, `Delivered ${item.date}. This sample pharmacy order is complete.`)} className={`${card} ${control} flex w-full flex-wrap items-center gap-2.5 p-3 text-left hover:border-[#91b66d]`}><Avatar initials={item.icon === "bike" ? "01" : "02"}/><span className="min-w-[125px] flex-1"><span className="block text-sm font-extrabold">{item.title}</span><span className="block text-sm text-muted">#{item.id} · {item.date}</span></span><Chip tone={item.id === order.id ? "orange" : "lime"}>{item.state}</Chip></button>)}
+                    </> : <div className={`${card} space-y-4 px-4 py-8 text-center`}><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#e8f5d4] text-[#365b09]"><Icon name="records" size={26}/></span><div><h2 className="text-lg font-extrabold">No prescriptions yet</h2><p className="mt-1 text-sm text-muted">Prescriptions from your consultations will appear here.</p></div><div className="flex flex-wrap justify-center gap-2"><Button onClick={() => navigate(1)}>Book a consult</Button><Button variant="outline" onClick={() => { setTab("Orders"); tabs.current[0]?.focus(); }}>View orders</Button></div></div>}
+                  </div>
+                </>}
+
+                {page === 3 && <>
+                  <Heading title="Messages" desc="Stay in touch with your care team."/>
+                  <Section title="Inbox" action={<Chip tone="lime">{unread ? `${unread} unread` : "All caught up"}</Chip>}/>
+                  <div className={`${card} divide-y divide-line`}>
+                    {threads.map((thread) => {
+                      const count = read.includes(thread.id) ? 0 : thread.unread;
+                      const lastReply = replies[thread.id]?.at(-1);
+                      return <button key={thread.id} onClick={() => openThread(thread.id)} className={`${control} flex w-full items-start gap-2.5 rounded-[18px] p-3 text-left hover:bg-[#f4f8ed]`}><Avatar {...thread}/><span className="min-w-0 flex-1"><span className="block text-sm font-extrabold">{thread.name}</span><span className="mt-1 block"><Chip>{thread.role}</Chip></span><span className="mt-1 line-clamp-2 text-sm text-muted">{lastReply ? `You: ${lastReply}` : thread.preview}</span></span><span className="flex shrink-0 flex-col items-end gap-2 text-sm text-muted">{lastReply ? "Just now" : thread.time}{count > 0 && <span aria-label={`${count} unread`} className="grid min-w-5 place-items-center rounded-full bg-lime px-1 text-xs leading-5 font-extrabold text-ink">{count}</span>}</span></button>;
+                    })}
+                  </div>
+                </>}
+
+                {page === 4 && <>
+                  <Heading title="Profile" desc="Your health snapshot and account settings."/>
+                  <div className={`${card} flex items-center gap-3 p-3`}><ProfileAvatar avatar={profile.avatar} name={profile.name}/><div className="min-w-0 flex-1"><h2 className="text-lg font-extrabold break-words">{profile.name}</h2><p className="text-sm break-all text-muted">{profile.email}</p></div><Button variant="outline" onClick={() => { setProfileNotice(""); setModal({ kind: "account" }); }}>Edit</Button></div>
+                  <div role="status">{profileNotice && <p className="rounded-xl bg-[#e9f4d5] px-3 py-2 text-sm font-bold text-[#365b09]">{profileNotice}</p>}</div>
+                  <Section title="Latest vitals" action={<Chip>Sample values</Chip>}/>
+                  <div className={`${card} grid grid-cols-[repeat(auto-fit,minmax(58px,1fr))] gap-x-1 gap-y-3 p-2.5`}>
+                    {vitals.map(([key, value, unit]) => <div key={key} className="flex flex-col gap-1 text-center"><span className="flex min-h-9 items-end justify-center text-sm leading-tight font-bold text-muted">{key}</span><strong className="text-sm tabular-nums">{value}</strong><span className="text-sm text-muted">{unit}</span></div>)}
+                  </div>
+                  <Section title="Account & security"/>
+                  <div className={`${card} divide-y divide-line`}>
+                    {[["Personal information", "user", () => { setProfileNotice(""); setModal({ kind: "account" }); }], ["Privacy & security", "lock", () => showInfo("Privacy & security", "Your account profile is saved. The appointments, delivery, vitals, and messages shown here are samples, not your medical records.")], ["Help & support", "shield", () => { navigate(3); openThread("support"); }], ["Explore the UI kit", "layers", () => setModal({ kind: "kit" })]].map(([label, icon, action]) => <button key={String(label)} onClick={action as () => void} className={`${control} flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-extrabold hover:bg-[#f4f8ed]`}><Icon name={String(icon)} size={17}/><span className="flex-1">{String(label)}</span><Icon name="chevron" size={16}/></button>)}
+                  </div>
+                  <button onClick={() => setModal({ kind: "logout" })} className={`${control} flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#efcdb8] bg-[#fff7f1] text-sm font-extrabold text-[#923b0d] hover:bg-[#ffecdd]`}><Icon name="logout" size={17}/> Log Out</button>
+                </>}
+            </main>
+          </div>
+
+          <div className="shrink-0 px-3.5 pt-1.5 pb-[max(9px,env(safe-area-inset-bottom))]"><nav aria-label="Patient app" className="grid grid-cols-5 gap-0.5 rounded-full border border-line bg-white p-1.5 shadow-[0_5px_20px_#26312113]">
+            {nav.map((item, i) => <button key={item.label} aria-current={page === i ? "page" : undefined} aria-label={item.label === "Chats" && unread ? `Chats, ${unread} unread` : undefined} onClick={() => navigate(i)} className={`${control} relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full py-1 ${page === i ? "bg-lime text-ink hover:bg-highlight active:bg-[#75b811]" : "text-[#444b40] hover:bg-[#edf4e3] active:bg-[#e1ebd4]"}`}><span className="relative"><Icon name={item.icon} size={17}/>{i === 3 && unread > 0 && <span className="absolute -top-0.5 -right-1 size-2 rounded-full border border-white bg-alert"/>}</span><span className="text-[14px] leading-tight font-extrabold tracking-[-.065em] whitespace-nowrap">{item.label}</span></button>)}
+          </nav></div>
+        </div>
+      </div>
+    </div>
+
+    <footer className="mx-auto hidden min-h-[54px] max-w-[1600px] items-center justify-between border-t border-[#dce2d5] px-8 text-sm font-bold text-muted md:flex xl:px-16"><span>Designed by <strong className="text-ink">Brandit Volensque</strong></span><span className="flex items-center gap-2"><Icon name="phone" size={16}/> 1080 × 2400 <span aria-hidden="true">/</span> Mobile reference</span></footer>
+
+    <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => setModal(null)} onClick={(event) => { if (event.target === event.currentTarget) setModal(null); }} className="m-auto max-h-[85dvh] w-[calc(100%-24px)] max-w-[470px] overscroll-contain rounded-[24px] border border-line bg-white p-0 text-ink shadow-2xl backdrop:bg-[#0d0d0d99]">
+      {modal && <div className="p-4 sm:p-5">
+        <header className="mb-4 flex items-center justify-between gap-2"><h2 id="dialog-title" className="text-xl font-extrabold tracking-[-.04em]">{modalTitle}</h2><button autoFocus onClick={() => setModal(null)} aria-label="Close dialog" className={`${control} grid size-11 shrink-0 place-items-center rounded-full bg-canvas hover:bg-[#e9f4d5]`}><Icon name="close"/></button></header>
+        {modal.kind === "healthHelp" && <div className="space-y-2.5 text-sm leading-relaxed">
+          <p className="text-muted">You don’t have to figure this out alone. Here’s where to start. This guide doesn’t provide live or emergency care.</p>
+          {helpTopics.map((item, i) => <section key={item.title} className={`rounded-xl border p-3 ${i < 3 ? "border-[#efcdb8] bg-[#fff7f0]" : "border-line bg-canvas"}`}><h3 className="font-extrabold">{item.title}</h3><p className="mt-1 text-muted">{item.text}</p></section>)}
+          <a className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 font-extrabold text-[#456908] underline underline-offset-4" href="https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)" target="_blank" rel="noreferrer">WHO: Prevention and testing <Icon name="upRight" size={15}/><span className="sr-only"> (opens in a new tab)</span></a>
+        </div>}
+        {modal.kind === "kit" && <div className="space-y-4 text-sm">
+          <p className="text-muted">Patient experience · 1080 × 2400 reference · Brandit Volensque</p>
+          <section className="space-y-2"><Section title="Color tokens"/><div className="grid grid-cols-2 gap-2 min-[390px]:grid-cols-3">{swatches.map(([label, value]) => <div key={label} className={`${card} p-2`}><div className="mb-1 h-8 rounded-lg border border-line" style={{ backgroundColor: value }}/><p className="font-extrabold">{label}</p><p className="text-muted">{value}</p></div>)}</div></section>
+          <section className="space-y-2"><Section title="Type & components"/><p className="text-[24px] font-extrabold tracking-tight">Plus Jakarta Sans</p><p className="tabular-nums">Body and labels · 14px <strong>$45.00</strong></p><div className="flex flex-wrap items-center gap-2"><Button onClick={() => navigate(1)}>Primary action</Button><Button variant="outline" onClick={() => records("Orders")}>Secondary action</Button></div><div className="flex flex-wrap gap-2"><Chip tone="lime">Confirmed</Chip><Chip tone="orange">Pending Payment</Chip><Chip>Coming soon</Chip></div></section>
+        </div>}
+        {modal.kind === "notifications" && <button onClick={() => setModal({ kind: "delivery" })} className={`${card} ${control} flex min-h-11 w-full items-center gap-3 p-3 text-left hover:bg-canvas`}><Icon name="bike"/><span className="flex-1 text-sm"><strong className="block">Your delivery is on the way</strong><span className="text-muted">Order #{order.id} · ETA {order.eta}</span></span><Icon name="chevron" size={16}/></button>}
+        {modal.kind === "delivery" && <div className="space-y-4"><div className="rounded-xl bg-[#fff1e6] p-3"><Chip tone="orange">{order.state}</Chip><p className="mt-2 text-xl font-extrabold tabular-nums">Arrives in {order.eta}</p><p className="text-sm text-muted">{order.title} · #{order.id}</p></div><ol className="space-y-3 text-sm font-bold">{["Order received", "Packed by the pharmacy", "Motorbike courier en route", "Delivered"].map((step, i) => <li key={step} className="flex items-center gap-2" aria-current={i === 2 ? "step" : undefined}><span className={`grid size-7 place-items-center rounded-full ${i < 2 ? "bg-[#e8f5d4] text-[#365b09]" : i === 2 ? "bg-[#ffecdd] text-[#913d10]" : "bg-canvas text-muted"}`}><Icon name={i < 2 ? "check" : i === 2 ? "bike" : "clock"} size={15}/></span>{step}</li>)}</ol><Button variant="outline" onClick={() => records("Orders")}>View order history</Button></div>}
+        {modal.kind === "appointment" && <div className="space-y-4 text-sm"><div className="flex items-center gap-2.5"><Avatar {...activeDoctor}/><div><strong>{activeDoctor.name}</strong><p className="text-muted">{activeDoctor.role}</p></div></div><p>{demoDate(activeDoctor.offset)} · {activeDoctor.time}</p><p className="font-extrabold tabular-nums">Consultation fee: ${activeDoctor.fee.toFixed(2)}</p>{modal.id === "1" && !paid ? <><p className="text-muted">Simulate payment to confirm this sample appointment. No charge will be made.</p><Button onClick={() => { setPaid(true); setModal(null); }}>Simulate payment</Button></> : <><Chip tone="lime">Confirmed</Chip><div><Button variant="outline" onClick={() => modal.id === "0" ? openThread("maya") : showInfo("Contact this clinic", "Direct messaging for this sample clinic isn’t connected. Patient Support is available in the Chats preview.")}>Contact care team</Button></div></>}</div>}
+        {modal.kind === "thread" && selectedThread && <div className="space-y-3"><Chip>{selectedThread.role}</Chip><div className="max-h-[36dvh] space-y-2 overflow-y-auto" role="log" aria-label="Conversation"><p className="max-w-[90%] rounded-xl bg-canvas p-3 text-sm break-words">{selectedThread.preview}</p>{(replies[selectedThread.id] ?? []).map((reply, i) => <p key={i} className="ml-auto w-fit max-w-[90%] rounded-xl bg-[#e9f4d5] p-3 text-sm break-words">{reply}</p>)}</div><form onSubmit={(event) => sendReply(event, selectedThread.id)} className="flex gap-2"><input aria-label="Reply" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a reply..." className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#a4aa9e] px-3 text-sm" required maxLength={500}/><Button type="submit">Send</Button></form><p className="text-sm text-muted">Demo replies stay in this session and are not sent.</p></div>}
+        {modal.kind === "account" && <ProfileEditor profile={profile} onSave={(next) => { onProfile(next); setModal(null); setProfileNotice("Profile saved."); }}/>}
+        {modal.kind === "logout" && <PatientLogout onLogout={onLogout} onCancel={() => setModal(null)}/>}
+        {modal.kind === "info" && <p className="text-sm leading-relaxed text-muted">{modal.text}</p>}
+      </div>}
+    </dialog>
+  </div>;
+}

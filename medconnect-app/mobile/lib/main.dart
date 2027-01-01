@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'admin.dart';
 import 'core.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'widgets/brand_logo.dart';
 import 'glass.dart';
-import 'admin.dart';
 import 'patient.dart';
+import 'screens/auth_screen.dart';
 
 void main() => runApp(const ProviderScope(child: MyApp()));
 
@@ -29,10 +28,10 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => GlassBackground(
         child: ref.watch(authProvider).when(
-              data: (role) => role == null ? const Login() : Shell(role),
-              loading: () =>
-                  const Scaffold(body: Center(child: CircularProgressIndicator())),
-              error: (e, _) => const Login(),
+              data: (role) => role == null ? const AuthScreen() : Shell(role),
+              loading: () => const Scaffold(
+                  body: Center(child: CircularProgressIndicator())),
+              error: (e, _) => const AuthScreen(),
             ),
       );
 }
@@ -51,17 +50,22 @@ class _ShellState extends ConsumerState<Shell> {
   @override
   Widget build(BuildContext context) {
     // allTabs wraps rxTabs and appTabs: admin money/activity and prescriptions
-    final tabs = 
-    shellTabs(widget.role, ref, cart, (i) => setState(() => index = i));
+    final tabs =
+        shellTabs(widget.role, ref, cart, (i) => setState(() => index = i));
     return GlassBackground(
       child: Scaffold(
         extendBody: true,
-        appBar: AppBar(title: Text(tabs[index].$1), actions: widget.role == 'patient' ? null : [
-          IconButton(
-              tooltip: 'Log out',
-              icon: const Icon(Icons.logout),
-              onPressed: () => ref.read(authProvider.notifier).logout()),
-        ]),
+        appBar: AppBar(
+            title: Text(tabs[index].$1),
+            actions: widget.role == 'patient'
+                ? null
+                : [
+                    IconButton(
+                        tooltip: 'Log out',
+                        icon: const Icon(Icons.logout),
+                        onPressed: () =>
+                            ref.read(authProvider.notifier).logout()),
+                  ]),
         body: SafeArea(
           bottom: false,
           child: AnimatedSwitcher(
@@ -70,8 +74,11 @@ class _ShellState extends ConsumerState<Shell> {
           ),
         ),
         bottomNavigationBar: tabs.length < 2
-    ? null
-    : Dock(tabs: tabs, index: index, onTap: (i) => setState(() => index = i)),
+            ? null
+            : Dock(
+                tabs: tabs,
+                index: index,
+                onTap: (i) => setState(() => index = i)),
       ),
     );
   }

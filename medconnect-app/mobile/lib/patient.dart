@@ -39,8 +39,8 @@ Widget avatar(String name) {
       radius: 24,
       backgroundColor: BrandColors.black,
       foregroundColor: BrandColors.limeBright,
-      child: Text(initials,
-          style: const TextStyle(fontWeight: FontWeight.w700)));
+      child:
+          Text(initials, style: const TextStyle(fontWeight: FontWeight.w700)));
 }
 
 class Dock extends StatelessWidget {
@@ -104,8 +104,8 @@ class _DockItemState extends State<_DockItem> {
                   duration: const Duration(milliseconds: 220),
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: BrandColors.lime
-                        .withOpacity(widget.active ? 0.3 : 0),
+                    color:
+                        BrandColors.lime.withOpacity(widget.active ? 0.3 : 0),
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -217,8 +217,7 @@ class _PatientHomeState extends ConsumerState<PatientHome> {
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: BrandColors.black,
-            borderRadius: BorderRadius.circular(22)),
+            color: BrandColors.black, borderRadius: BorderRadius.circular(22)),
         child: Row(children: [
           Expanded(
             child:
@@ -295,8 +294,8 @@ class PatientVisits extends ConsumerWidget {
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w800)),
                         Text(a['specialty'],
-                            style: const TextStyle(
-                                color: BrandColors.textMuted)),
+                            style:
+                                const TextStyle(color: BrandColors.textMuted)),
                       ]),
                 ),
                 Text('\$${a['fee']}',
@@ -373,6 +372,311 @@ class PatientChats extends StatelessWidget {
                 ]),
             onTap: () => open(c, p['name'], Chat(p['id'])),
           ));
+}
+
+class HealthPage extends StatefulWidget {
+  const HealthPage({super.key});
+
+  @override
+  State<HealthPage> createState() => _HealthPageState();
+}
+
+class _HealthPageState extends State<HealthPage> {
+  static const riddles = [
+    (
+      'Protection',
+      'I’m a barrier, not a pill. I help lower the risk of both pregnancy and many infections. What am I?',
+      ['A vaccine', 'A condom', 'The birth control pill'],
+      1,
+      'Condoms lower the risk of pregnancy and many STIs when used correctly every time.',
+    ),
+    (
+      'Testing',
+      'Someone can feel completely fine and still have me. A test can help find me. What am I?',
+      ['A sprained ankle', 'A sunburn', 'A sexually transmitted infection'],
+      2,
+      'Many STIs can have no symptoms. Ask a healthcare professional what tests you need.',
+    ),
+    (
+      'Vaccines',
+      'I help your body prepare to fight certain infections before you meet them. What am I?',
+      ['A vaccine', 'A painkiller', 'An STI test'],
+      0,
+      'Vaccines can protect against HPV and hepatitis B. A clinician can check whether you are due.',
+    ),
+    (
+      'Consent',
+      'I’m freely given, never forced, and anyone can change their mind at any time. What am I?',
+      ['A promise you can’t take back', 'Consent', 'Silence'],
+      1,
+      'Consent means everyone freely agrees. Silence and pressure are not consent.',
+    ),
+  ];
+
+  int step = 0;
+  final answers = <int>[];
+
+  void quickHelp() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: const [
+            Text(
+              'Quick help',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.emergency, color: BrandColors.orange),
+                title: Text('In immediate danger?'),
+                subtitle: Text(
+                    'Call your local emergency number or go to the nearest hospital.'),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                title: Text('Pregnancy concerns'),
+                subtitle: Text(
+                  'Contact a pharmacy or clinic promptly. Emergency contraception may be time-sensitive.',
+                ),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                title: Text('Possible HIV exposure'),
+                subtitle: Text(
+                  'Ask a clinic or emergency department about PEP as soon as possible; it may need to start within 72 hours.',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final complete = step >= riddles.length;
+    final riddle = complete ? null : riddles[step];
+    final selected = !complete && answers.length > step ? answers[step] : null;
+    final score = [
+      for (var i = 0; i < answers.length; i++)
+        if (i < riddles.length && answers[i] == riddles[i].$4) 1,
+    ].length;
+
+    return ListView(
+      padding: _pad(context),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: BrandColors.black,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'YOUTH HEALTH GUIDE',
+                style: TextStyle(
+                  color: BrandColors.limeBright,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  fontSize: 12,
+                ),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Know Your Health',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(height: 6),
+              Text(
+                'Learn about sexual health, consent, and preventing infections.',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.schedule, color: BrandColors.orange),
+            title: const Text('Quick help'),
+            subtitle: const Text('Worried about something that happened?'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: quickHelp,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: complete
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'You finished! $score of ${riddles.length} correct.',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'The goal isn’t a perfect score. It’s knowing how to protect your health and where to get help.',
+                        style: TextStyle(color: BrandColors.textMuted),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: () => setState(() {
+                          step = 0;
+                          answers.clear();
+                        }),
+                        child: const Text('Play again'),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Health riddles',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          StatusChip(
+                            'Riddle ${step + 1} of ${riddles.length}',
+                            BrandColors.lime,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        riddle!.$1,
+                        style: const TextStyle(
+                          color: BrandColors.textMuted,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        riddle.$2,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < riddle.$3.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: OutlinedButton(
+                            onPressed: selected != null
+                                ? null
+                                : () => setState(() {
+                                      answers.add(i);
+                                    }),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: selected == null
+                                  ? null
+                                  : i == riddle.$4
+                                      ? BrandColors.lime.withOpacity(0.16)
+                                      : selected == i
+                                          ? BrandColors.orange.withOpacity(0.12)
+                                          : null,
+                              foregroundColor: BrandColors.black,
+                              alignment: Alignment.centerLeft,
+                            ),
+                            child: Text(
+                                '${String.fromCharCode(65 + i)}  ${riddle.$3[i]}'),
+                          ),
+                        ),
+                      if (selected != null) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: BrandColors.lime.withOpacity(0.10),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${selected == riddle.$4 ? 'That’s right!' : 'Good try. Here’s the answer.'}\n${riddle.$5}',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: () => setState(() => step++),
+                          child: Text(
+                            step + 1 == riddles.length
+                                ? 'See results'
+                                : 'Next riddle',
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('Health basics', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        const Card(
+          child: ExpansionTile(
+            title: Text('Ways to prevent STIs'),
+            children: [
+              Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Condoms reduce the chance of many STIs, but may not protect against infections spread through skin contact. Ask a clinician about vaccines and testing.',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Card(
+          child: ExpansionTile(
+            title: Text('When to get tested'),
+            children: [
+              Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'You can have an STI without symptoms. Contact a clinic if you may have been exposed or notice sores, unusual discharge, or pain when you pee.',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Card(
+          child: ExpansionTile(
+            title: Text('Consent and support'),
+            children: [
+              Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Consent is freely given and anyone can change their mind. If someone pressures or hurts you, it is not your fault. Reach out to a trusted adult or clinic.',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class PatientProfile extends ConsumerWidget {

@@ -49,13 +49,18 @@ class Auth extends AsyncNotifier<String?> {
     return store.read(key: 'role');
   }
 
-  Future<void> login(String email, String password) async {
+  Future<void> login(String email, String password, {String? name}) async {
     final r = await ref.read(apiProvider).post('/auth/login', data: {'email': email, 'password': password});
     if (r.data['is_verified'] != true) throw 'Your account is waiting for admin approval.';
     await store.write(key: 'access', value: r.data['access_token']);
     await store.write(key: 'refresh', value: r.data['refresh_token']);
     await store.write(key: 'role', value: r.data['role']);
     await store.write(key: 'email', value: email);
+    if (name != null && r.data['role'] == 'patient') {
+  try {
+    await ref.read(apiProvider).put('/me', data: {'name': name});
+  } catch (_) {} // the name can be added later in Profile
+}
     state = AsyncData(r.data['role'] as String);
   }
 

@@ -6,6 +6,7 @@ import 'core.dart';
 import 'screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'patient.dart' show HealthPage;
 
 class AnimatedHome extends ConsumerStatefulWidget {
   const AnimatedHome({super.key, required this.shop, required this.go});
@@ -84,11 +85,69 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
     if (mounted) setState(load);
   }
 
+  void openHealth() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Know Your Health')),
+          body: const HealthPage(),
+        ),
+      ),
+    );
+  }
+
+  void quickHelp() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: const [
+            Text(
+              'Quick Help',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.emergency, color: BrandColors.orange),
+                title: Text('In immediate danger?'),
+                subtitle: Text(
+                  'Call your local emergency number or go to the nearest hospital.',
+                ),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                title: Text('Pregnancy concerns'),
+                subtitle: Text(
+                  'Contact a pharmacy or clinic promptly. Emergency contraception may be time-sensitive.',
+                ),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                title: Text('Possible HIV exposure'),
+                subtitle: Text(
+                  'Ask a clinic or emergency department about PEP as soon as possible; it may need to start within 72 hours.',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget choice(IconData icon, String label, Color color, VoidCallback tap) =>
       Expanded(
         child: ScaleTransition(
-          scale: Tween(begin: 1.0, end: 1.035).animate(
-              CurvedAnimation(parent: pulse, curve: Curves.easeInOut)),
+          scale: Tween(begin: 1.0, end: 1.035)
+              .animate(CurvedAnimation(parent: pulse, curve: Curves.easeInOut)),
           child: Material(
             color: color,
             borderRadius: BorderRadius.circular(28),
@@ -114,8 +173,13 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
       );
 
   /// A card for the first matching item, or a short note.
-  Widget next(Future<dynamic> future, bool Function(dynamic) match,
-          String empty, IconData icon, String Function(dynamic) text, int tab) =>
+  Widget next(
+          Future<dynamic> future,
+          bool Function(dynamic) match,
+          String empty,
+          IconData icon,
+          String Function(dynamic) text,
+          int tab) =>
       FutureBuilder(
         future: future,
         builder: (c, s) {
@@ -156,8 +220,7 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 450),
                 transitionBuilder: (child, a) => ScaleTransition(
-                    scale: a,
-                    child: FadeTransition(opacity: a, child: child)),
+                    scale: a, child: FadeTransition(opacity: a, child: child)),
                 child: Icon(art[frame],
                     key: ValueKey(frame),
                     size: 110,
@@ -175,6 +238,80 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
                     BrandColors.card, book),
               ]),
             ]),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: openHealth,
+                    child: const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.menu_book_outlined,
+                            color: BrandColors.lime,
+                            size: 30,
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Know Your Health',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Sexual health tips and riddles',
+                            style: TextStyle(
+                              color: BrandColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: quickHelp,
+                    child: const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.emergency_outlined,
+                            color: BrandColors.orange,
+                            size: 30,
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Quick Help',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Worried about something?',
+                            style: TextStyle(
+                              color: BrandColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           next(

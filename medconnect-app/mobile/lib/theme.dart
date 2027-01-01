@@ -79,14 +79,14 @@ ThemeData buildMedConnectTheme() {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       indicatorColor: BrandColors.lime.withOpacity(0.25),
-      iconTheme: MaterialStateProperty.resolveWith((states) {
-        final selected = states.contains(MaterialState.selected);
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
         return IconThemeData(
           color: selected ? BrandColors.black : BrandColors.textMuted,
         );
       }),
-      labelTextStyle: MaterialStateProperty.resolveWith((states) {
-        final selected = states.contains(MaterialState.selected);
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
         return TextStyle(
           fontSize: 12,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

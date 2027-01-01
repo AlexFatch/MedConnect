@@ -1,9 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
-import '../widgets/brand_logo.dart';
+import '../../theme.dart';
+
+/// Change to Color(0xFF22D3EE) for the cyan glow in the reference video.
+const splashAccent = BrandColors.limeBright;
+
+/// Progress of [t] between [a] and [b], from 0 to 1.
+double _part(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0);
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.next});
@@ -16,150 +20,165 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scale;
-  late final Animation<double> _fade;
-  late final Animation<double> _progress;
-  late final Animation<double> _glow;
+  late final controller = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 4200));
+  bool left = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    );
-    _scale = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0, 0.55, curve: Curves.easeOutBack),
-    );
-    _fade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0, 0.45, curve: Curves.easeIn),
-    );
-    _progress = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.3, 1, curve: Curves.easeInOut),
-    );
-    _glow = Tween<double>(begin: 0.12, end: 0.42).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-    unawaited(_finishSplash());
+    controller.forward().whenComplete(open);
   }
 
-  Future<void> _finishSplash() async {
-    await _controller.forward();
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (context, animation, secondaryAnimation) => widget.next,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            FadeTransition(opacity: animation, child: child),
+  void open() {
+    if (!mounted || left) return;
+    left = true;
+    Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 700),
+      pageBuilder: (_, __, ___) => widget.next,
+      transitionsBuilder: (_, a, __, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+            .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+        child: child,
       ),
-    );
+    ));
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    controller.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: BrandColors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned(
-              top: -80,
-              right: -80,
-              child: _ambientGlow(BrandColors.lime, 240),
-            ),
-            Positioned(
-              bottom: -60,
-              left: -60,
-              child: _ambientGlow(BrandColors.orange, 200),
-            ),
-            Center(
-              child: FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _scale,
-                  child: AnimatedBuilder(
-                    animation: _glow,
-                    builder: (context, child) => Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: BrandColors.lime.withOpacity(_glow.value),
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: BrandColors.lime.withOpacity(
-                              _glow.value * 0.25,
-                            ),
-                            blurRadius: 28,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: child,
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: BrandColors.black,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: open, // tap to skip
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) {
+              final t = controller.value;
+              final logo = Curves.easeOutBack.transform(_part(t, 0.48, 0.7));
+              final words = _part(t, 0.56, 0.74);
+              // The glowing mark settles to white at the end
+              final ink = Color.lerp(
+                  splashAccent, BrandColors.card, _part(t, 0.76, 0.9))!;
+              return Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: _Beat(t))),
+                Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Transform.scale(
+                      scale: logo,
+                      child: CustomPaint(
+                          size: const Size(130, 115), painter: _Heart(ink)),
                     ),
-                    child: const MedConnectLogo(size: 96),
+                    const SizedBox(height: 18),
+                    Opacity(
+                      opacity: words,
+                      child: Transform.translate(
+                        offset: Offset(0, 16 * (1 - words)),
+                        child: const Text('MedConnect',
+                            style: TextStyle(
+                                color: BrandColors.card,
+                                fontSize: 32,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ]),
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 40,
+                  child: Opacity(
+                    opacity: words,
+                    child: const Text('Pharmacy  •  Clinic  •  Delivery',
+                        textAlign: TextAlign.center,
+                        style:
+                            TextStyle(color: Colors.white54, fontSize: 12)),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              bottom: 52,
-              left: 48,
-              right: 48,
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: AnimatedBuilder(
-                      animation: _progress,
-                      builder: (context, child) => LinearProgressIndicator(
-                        value: _progress.value,
-                        minHeight: 4,
-                        backgroundColor: Colors.white12,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          BrandColors.orange,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Pharmacy  •  Clinic  •  Delivery',
-                    style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 12,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _ambientGlow(Color color, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: color.withOpacity(0.10),
+              ]);
+            },
+          ),
         ),
       );
+}
+
+Paint _stroke(Color c, double width, [double blur = 0]) => Paint()
+  ..color = c
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = width
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round
+  ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
+
+/// The heartbeat line that draws across the screen, then flashes.
+class _Beat extends CustomPainter {
+  _Beat(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fade = 1 - _part(t, 0.46, 0.6);
+    if (fade == 0) return;
+    final w = size.width, y = size.height / 2;
+    const points = [
+      [0.0, 0.0], [0.2, 0.0], [0.25, -14.0], [0.3, 0.0], [0.38, 0.0],
+      [0.44, -90.0], [0.5, 60.0], [0.56, 0.0], [0.64, -26.0], [0.69, 0.0],
+      [0.76, -60.0], [0.81, 20.0], [0.85, 0.0], [1.0, 0.0],
+    ];
+    final path = Path()..moveTo(0, y);
+    for (final p in points.skip(1)) {
+      path.lineTo(w * p[0], y + p[1]);
+    }
+    final metric = path.computeMetrics().first;
+    final length = metric.length * _part(t, 0.02, 0.44);
+    final drawn = metric.extractPath(0, length);
+    canvas.drawPath(
+        drawn, _stroke(splashAccent.withOpacity(0.6 * fade), 10, 10));
+    canvas.drawPath(drawn, _stroke(splashAccent.withOpacity(fade), 3));
+    final head = metric.getTangentForOffset(length)!.position;
+    final flash = _part(t, 0.42, 0.5);
+    canvas.drawCircle(
+        head,
+        7 + 60 * flash,
+        Paint()
+          ..color = splashAccent.withOpacity(0.9 * fade)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 + 30 * flash));
+  }
+
+  @override
+  bool shouldRepaint(_Beat old) => old.t != t;
+}
+
+class _Heart extends CustomPainter {
+  _Heart(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final heart = Path()
+      ..moveTo(w * 0.5, h * 0.95)
+      ..cubicTo(w * -0.25, h * 0.45, w * 0.12, h * -0.18, w * 0.5, h * 0.24)
+      ..cubicTo(w * 0.88, h * -0.18, w * 1.25, h * 0.45, w * 0.5, h * 0.95);
+    final pulse = Path()
+      ..moveTo(w * 0.05, h * 0.5)
+      ..lineTo(w * 0.32, h * 0.5)
+      ..lineTo(w * 0.42, h * 0.32)
+      ..lineTo(w * 0.53, h * 0.7)
+      ..lineTo(w * 0.63, h * 0.42)
+      ..lineTo(w * 0.69, h * 0.5)
+      ..lineTo(w * 0.95, h * 0.5);
+    for (final p in [heart, pulse]) {
+      canvas.drawPath(p, _stroke(color.withOpacity(0.5), 11, 9));
+      canvas.drawPath(p, _stroke(color, 5));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Heart old) => old.color != color;
 }
