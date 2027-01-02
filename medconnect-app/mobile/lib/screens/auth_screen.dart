@@ -155,7 +155,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(children: [
-                  const MedConnectLogo(size: 68, darkBackground: false),
+                  MedConnectLogo(size: 68, darkBackground: BrandColors.dark),
                   const SizedBox(height: 20),
                   Text(register ? 'Create Account' : 'Welcome back',
                       style: Theme.of(context)

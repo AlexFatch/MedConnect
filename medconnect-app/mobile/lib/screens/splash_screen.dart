@@ -66,6 +66,16 @@ class _SplashScreenState extends State<SplashScreen>
               final ink = Color.lerp(
                   splashAccent, BrandColors.card, _part(t, 0.76, 0.9))!;
               return Stack(children: [
+                Positioned.fill(
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                                radius: 0.5 + 0.4 * t,
+                                colors: [
+                      splashAccent.withOpacity(0.18 * t),
+                      BrandColors.orange.withOpacity(0.05 * t),
+                      Colors.transparent,
+                    ])))),
                 Positioned.fill(child: CustomPaint(painter: _Beat(t))),
                 Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [

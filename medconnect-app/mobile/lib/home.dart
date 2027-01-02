@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'clinic.dart' show open, when;
 import 'core.dart';
+import 'hub.dart';
 import 'screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -247,7 +248,7 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: openHealth,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,7 +283,7 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: quickHelp,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,6 +315,7 @@ class _AnimatedHomeState extends ConsumerState<AnimatedHome>
             ],
           ),
           const SizedBox(height: 12),
+          Refills(go: widget.go),
           next(
               visits,
               (a) =>

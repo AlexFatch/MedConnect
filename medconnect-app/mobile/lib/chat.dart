@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core.dart';
 import 'patient.dart' show avatar;
+import 'prefs.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -24,7 +25,7 @@ mixin Polling<T extends StatefulWidget> on State<T> {
   Timer? _timer;
   void poll(int seconds, Future<void> Function() run) {
     run();
-    _timer = Timer.periodic(Duration(seconds: seconds), (_) {
+    _timer = Timer.periodic(Duration(seconds: Prefs.saver.value ? seconds * 3 : seconds), (_) {
       if (_visible) run();
     });
   }
@@ -51,6 +52,9 @@ class _HeartbeatState extends ConsumerState<Heartbeat> with Polling {
     poll(30, () async {
       try {
         await ref.read(apiProvider).post('/im/ping');
+        final r = await ref.read(apiProvider).get('/im/contacts');
+        Prefs.unread.value = (r.data as List)
+            .fold<int>(0, (n, c) => n + (c['unread'] as int));
       } catch (_) {} // presence is optional
     });
   }
@@ -71,7 +75,7 @@ Widget face(String name, bool online) => Stack(children: [
             decoration: BoxDecoration(
                 color: BrandColors.lime,
                 shape: BoxShape.circle,
-                border: Border.all(color: BrandColors.card, width: 2)),
+                border: Border.all(color: BrandColors.panel, width: 2)),
           ),
         ),
     ]);
@@ -248,8 +252,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with Polling {
           child: Card(
             color: m['mine']
                 ? Color.alphaBlend(
-                    BrandColors.lime.withOpacity(0.25), BrandColors.card)
-                : BrandColors.card,
+                    BrandColors.lime.withOpacity(0.25), BrandColors.panel)
+                : BrandColors.panel,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
               child: Column(
@@ -258,7 +262,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with Polling {
                     Text(m['text']),
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       Text(clock(m['at']),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 10, color: BrandColors.textMuted)),
                       if (m['mine']) ...[const SizedBox(width: 4), ticks(m)],
                     ]),

@@ -3,22 +3,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
-import 'widgets.dart';
-import 'widgets/brand_logo.dart';
+import 'chat.dart';
+import 'info.dart';
 import 'glass.dart';
 import 'patient.dart';
+import 'prefs.dart';
 import 'screens/auth_screen.dart';
 
-void main() => runApp(const ProviderScope(child: MyApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Prefs.load();
+  runApp(const ProviderScope(child: MyApp()));
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'MedConnect',
-        theme: buildMedConnectTheme(),
-        home: const SplashScreen(next: AuthGate()),
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: Prefs.dark,
+        builder: (context, dark, _) {
+          final theme = buildMedConnectTheme(dark);
+          // Repaint open screens too, without losing where the user is
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            void redraw(Element e) {
+              e.markNeedsBuild();
+              e.visitChildren(redraw);
+            }
+
+            (context as Element).visitChildren(redraw);
+          });
+          return MaterialApp(
+            title: 'MedConnect',
+            theme: theme,
+            home: const SplashScreen(next: AuthGate()),
+          );
+        },
       );
 }
 
@@ -55,11 +75,19 @@ class _ShellState extends ConsumerState<Shell> {
     return GlassBackground(
       child: Scaffold(
         extendBody: true,
+        endDrawer: widget.role == 'patient'
+            ? PatientMenu(go: (i) => setState(() => index = i))
+            : null,
         appBar: AppBar(
             title: Text(tabs[index].$1),
             actions: widget.role == 'patient'
                 ? null
                 : [
+                    IconButton(
+                        tooltip: 'Light or dark',
+                        icon: const Icon(Icons.brightness_6),
+                        onPressed: () =>
+                            Prefs.set('dark', !Prefs.dark.value)),
                     IconButton(
                         tooltip: 'Log out',
                         icon: const Icon(Icons.logout),
@@ -68,9 +96,11 @@ class _ShellState extends ConsumerState<Shell> {
                   ]),
         body: SafeArea(
           bottom: false,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            child: KeyedSubtree(key: ValueKey(index), child: tabs[index].$3),
+          child: Heartbeat(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              child: KeyedSubtree(key: ValueKey(index), child: tabs[index].$3),
+            ),
           ),
         ),
         bottomNavigationBar: tabs.length < 2
@@ -79,177 +109,6 @@ class _ShellState extends ConsumerState<Shell> {
                 tabs: tabs,
                 index: index,
                 onTap: (i) => setState(() => index = i)),
-      ),
-    );
-  }
-}
-
-class Login extends ConsumerStatefulWidget {
-  const Login({super.key});
-  @override
-  ConsumerState<Login> createState() => _LoginState();
-}
-
-class _LoginState extends ConsumerState<Login> {
-  final email = TextEditingController(),
-      password = TextEditingController(),
-      token = TextEditingController();
-  bool register = false, busy = false, hidden = true;
-
-  @override
-  void dispose() {
-    email.dispose();
-    password.dispose();
-    token.dispose();
-    super.dispose();
-  }
-
-  Future<void> submit() async {
-    if (busy) return;
-    FocusScope.of(context).unfocus();
-    setState(() => busy = true);
-    try {
-      if (register) {
-        final r = await ref.read(apiProvider).post('/auth/register', data: {
-          'email': email.text.trim(),
-          'password': password.text,
-          'token': token.text.trim()
-        });
-        if (mounted) {
-          toast(
-              context,
-              r.data['is_verified'] == true
-                  ? 'Account created. Log in.'
-                  : 'Account created. An admin must approve it before you can log in.');
-          setState(() => register = false);
-        }
-      } else {
-        await ref
-            .read(authProvider.notifier)
-            .login(email.text.trim(), password.text);
-      }
-    } catch (e) {
-      if (mounted) toast(context, message(e));
-    }
-    if (mounted) setState(() => busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: BrandColors.black,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Center(child: MedConnectLogo(size: 80)),
-                    ),
-                    Expanded(
-                      child: Container(
-                        padding: EdgeInsets.fromLTRB(24, 28, 24,
-                            24 + MediaQuery.of(context).padding.bottom),
-                        decoration: const BoxDecoration(
-                          color: BrandColors.surface,
-                          borderRadius:
-                              BorderRadius.vertical(top: Radius.circular(28)),
-                        ),
-                        child: AutofillGroup(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                  register
-                                      ? 'Create your account'
-                                      : 'Welcome back',
-                                  style: text.headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 20),
-                              TextField(
-                                controller: email,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autofillHints: const [AutofillHints.email],
-                                autocorrect: false,
-                                decoration: const InputDecoration(
-                                    labelText: 'Email',
-                                    prefixIcon: Icon(Icons.mail_outline)),
-                              ),
-                              const SizedBox(height: 12),
-                              TextField(
-                                controller: password,
-                                obscureText: hidden,
-                                textInputAction: register
-                                    ? TextInputAction.next
-                                    : TextInputAction.done,
-                                autofillHints: const [AutofillHints.password],
-                                onSubmitted: register ? null : (_) => submit(),
-                                decoration: InputDecoration(
-                                  labelText: 'Password (8+ characters)',
-                                  prefixIcon: const Icon(Icons.lock_outline),
-                                  suffixIcon: IconButton(
-                                    tooltip: hidden
-                                        ? 'Show password'
-                                        : 'Hide password',
-                                    icon: Icon(hidden
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined),
-                                    onPressed: () =>
-                                        setState(() => hidden = !hidden),
-                                  ),
-                                ),
-                              ),
-                              if (register) ...[
-                                const SizedBox(height: 12),
-                                TextField(
-                                  controller: token,
-                                  autocorrect: false,
-                                  onSubmitted: (_) => submit(),
-                                  decoration: const InputDecoration(
-                                      labelText: 'Registration token',
-                                      prefixIcon: Icon(Icons.key_outlined)),
-                                ),
-                              ],
-                              const SizedBox(height: 20),
-                              FilledButton(
-                                onPressed: busy ? null : submit,
-                                child: busy
-                                    ? const SizedBox.square(
-                                        dimension: 20,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: BrandColors.orange))
-                                    : Text(
-                                        register ? 'Create account' : 'Log in'),
-                              ),
-                              TextButton(
-                                onPressed: busy
-                                    ? null
-                                    : () =>
-                                        setState(() => register = !register),
-                                child: Text(register
-                                    ? 'I already have an account'
-                                    : 'Register with a token'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

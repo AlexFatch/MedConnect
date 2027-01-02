@@ -51,10 +51,10 @@ class StatusChip extends StatelessWidget {
           border: Border.all(color: color),
         ),
         child: Text(label,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: BrandColors.black)),
+                color: BrandColors.ink)),
       );
 }
 
@@ -200,7 +200,7 @@ Widget row(String title, String sub, [List<Widget> actions = const []]) =>
           const SizedBox(height: 4),
           Text(sub,
               style:
-                  const TextStyle(color: BrandColors.textMuted, height: 1.4)),
+                  TextStyle(color: BrandColors.textMuted, height: 1.4)),
         ],
         if (actions.isNotEmpty) ...[
           const SizedBox(height: 12),

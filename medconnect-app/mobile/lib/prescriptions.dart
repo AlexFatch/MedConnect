@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'clinic.dart';
 import 'core.dart';
+import 'prefs.dart';
 import 'screens.dart';
 import 'widgets.dart';
 import 'theme.dart';
@@ -19,12 +20,12 @@ Widget twoTabs(String a, Widget first, String b, Widget second) => DefaultTabCon
     length: 2,
     child: Column(children: [
       Material(
-          color: BrandColors.card,
+          color: BrandColors.panel,
           child: TabBar(
               indicatorColor: BrandColors.lime,
               indicatorWeight: 4,
               indicatorSize: TabBarIndicatorSize.tab,
-              labelColor: BrandColors.black,
+              labelColor: BrandColors.ink,
               unselectedLabelColor: BrandColors.textMuted,
               tabs: [Tab(text: a), Tab(text: b)])),
       Expanded(child: TabBarView(children: [first, second])),
@@ -45,8 +46,9 @@ List<Tab_> rxTabs(String role, WidgetRef ref, Map<int, int> cart, void Function(
   }
 
   Widget list(bool patient) => ApiList('/prescriptions', (c, p, act) => row(
-          '${p['medicine']}${patient ? '' : ', patient #${p['patient_id']}'}',
+          patient && Prefs.discreet.value ? 'Prescription ${p['id']}' : '${p['medicine']}${patient ? '' : ', patient #${p['patient_id']}'}',
           '${p['expired'] ? 'expired' : p['status']}, ${p['qty_left']} left\n${p['dosage'] ?? 'Awaiting pharmacist'}', [
+        if (patient && Prefs.discreet.value) btn('Show name', () => toast(c, p['medicine'])),
         if (p['photo']) btn('View photo', () => showPhoto(c, p['id'])),
         if (patient && p['status'] == 'verified' && !p['expired'] && p['qty_left'] > 0)
           btn('Add to cart', () { cart[p['medicine_id']] = p['qty_left']; toast(c, 'Added. Place the order from Pharmacy.'); }),

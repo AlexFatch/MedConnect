@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'prefs.dart';
 import 'theme.dart';
 
 /// Soft brand colour behind the glass, so there is something to see through.
@@ -36,20 +37,25 @@ class Glass extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
+  Widget build(BuildContext context) => !Prefs.glass.value
+      ? Material(
+          color: BrandColors.panel,
+          borderRadius: BorderRadius.circular(radius),
+          child: child)
+      : ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: Colors.white, width: 1.2),
+              border: Border.all(color: BrandColors.border, width: 1.2),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Colors.white.withOpacity(0.75),
-                  Colors.white.withOpacity(0.40),
+                  BrandColors.panel.withOpacity(0.85),
+                  BrandColors.panel.withOpacity(0.55),
                 ],
               ),
             ),

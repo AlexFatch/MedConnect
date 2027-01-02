@@ -112,7 +112,7 @@ class _NameCardState extends ConsumerState<NameCard> {
           title: Text(name ?? 'Add your name',
               style: Theme.of(context).textTheme.titleLarge),
           subtitle: const Text('Patient'),
-          trailing: const Icon(Icons.edit, color: BrandColors.textMuted),
+          trailing: Icon(Icons.edit, color: BrandColors.textMuted),
           onTap: edit,
         ),
       );

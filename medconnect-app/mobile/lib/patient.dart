@@ -1,26 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'admin.dart';
-import 'clinic.dart' show Chat, open, when;
+import 'clinic.dart' show when;
 import 'core.dart';
 import 'glass.dart';
 import 'screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'home.dart';
+import 'chat.dart';
+import 'hub.dart';
+import 'prefs.dart';
 
 /// Other roles keep their tabs; patients get the new screens.
 List<Tab_> shellTabs(
     String role, WidgetRef ref, Map<int, int> cart, void Function(int) go) {
   final base = allTabs(role, ref, cart, go);
-  if (role != 'patient') return base;
+  const Tab_ chats = ('Chats', Icons.chat_bubble_outline, ChatsScreen());
+  if (role == 'admin') return base;
+  if (role != 'patient') {
+    return [for (final t in base) if (t.$1 != 'Messages') t, chats];
+  }
   final shop = tabsFor(role, ref, cart)[0].$3;
   return [
     ('Home', Icons.home_rounded, AnimatedHome(shop: shop, go: go)),
-    ('Visits', Icons.calendar_month, PatientVisits(go: go)),
+    ('Appts.', Icons.calendar_month, PatientVisits(go: go)),
     ('Records', Icons.folder_outlined, base[2].$3),
-    ('Chats', Icons.chat_bubble_outline, const PatientChats()),
-    ('Profile', Icons.person_outline, const PatientProfile()),
+    chats,
+    ('Profile', Icons.person_outline, const AccountHub()),
   ];
 }
 
@@ -84,6 +91,15 @@ class _DockItem extends StatefulWidget {
 class _DockItemState extends State<_DockItem> {
   bool hover = false, down = false;
 
+  Widget _badge(IconData icon, {required Color color}) =>
+      ValueListenableBuilder<int>(
+          valueListenable: Prefs.unread,
+          builder: (_, n, __) => Badge(
+              isLabelVisible: widget.label == 'Chats' && n > 0,
+              backgroundColor: BrandColors.orange,
+              label: Text('$n'),
+              child: Icon(icon, color: color)));
+
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
@@ -113,9 +129,9 @@ class _DockItemState extends State<_DockItem> {
                       scale: widget.active ? 1.15 : 1,
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutBack,
-                      child: Icon(widget.icon,
+                      child: _badge(widget.icon,
                           color: widget.active
-                              ? BrandColors.black
+                              ? BrandColors.accentText
                               : BrandColors.textMuted),
                     ),
                     const SizedBox(height: 2),
@@ -136,140 +152,6 @@ class _DockItemState extends State<_DockItem> {
           ),
         ),
       );
-}
-
-class PatientHome extends ConsumerStatefulWidget {
-  const PatientHome({super.key, required this.shop, required this.go});
-  final Widget shop;
-  final void Function(int) go;
-  @override
-  ConsumerState<PatientHome> createState() => _PatientHomeState();
-}
-
-class _PatientHomeState extends ConsumerState<PatientHome> {
-  Future<void> book() async {
-    final api = ref.read(apiProvider);
-    await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Book a doctor')),
-                  body: ApiList(
-                      '/doctors/slots',
-                      (c, s, act) => row('${s['with']}, ${s['specialty']}',
-                              '${when(s['starts_at'])}, \$${s['fee']}', [
-                            btn(
-                                'Book',
-                                () => act(() =>
-                                    api.post('/appointments/${s['id']}/book'))),
-                          ])),
-                )));
-    if (mounted) setState(() {});
-  }
-
-  Widget tile(IconData icon, String title, String sub, VoidCallback? tap) =>
-      Expanded(
-        child: Opacity(
-          opacity: tap == null ? 0.55 : 1,
-          child: Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: tap,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(children: [
-                  Icon(icon, size: 30),
-                  const SizedBox(height: 8),
-                  Text(title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(sub,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 12, color: BrandColors.textMuted)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
-
-  Widget pair(Widget a, Widget b) => IntrinsicHeight(
-      child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [a, const SizedBox(width: 4), b]));
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final h = DateTime.now().hour;
-    return ListView(padding: _pad(context), children: [
-      Text(
-          h < 12
-              ? 'Good morning'
-              : h < 17
-                  ? 'Good afternoon'
-                  : 'Good evening',
-          style: text.titleMedium),
-      Text('Your health, sorted.',
-          style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-            color: BrandColors.black, borderRadius: BorderRadius.circular(22)),
-        child: Row(children: [
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Book an appointment',
-                  style: text.titleLarge?.copyWith(color: BrandColors.card)),
-              const SizedBox(height: 10),
-              FilledButton(onPressed: book, child: const Text('Book now')),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          const Icon(Icons.event_available,
-              size: 56, color: BrandColors.limeBright),
-        ]),
-      ),
-      const SizedBox(height: 8),
-      FutureBuilder(
-        future: ref.read(apiProvider).get('/orders'),
-        builder: (c, s) {
-          final active = s.hasData
-              ? (s.data!.data as List)
-                  .where((o) =>
-                      o['status'] != 'completed' ||
-                      (o['delivery'] != null &&
-                          o['delivery']['status'] != 'delivered'))
-                  .length
-              : null;
-          return Card(
-            child: ListTile(
-              leading: const Icon(Icons.two_wheeler, color: BrandColors.orange),
-              title: const Text('Orders and deliveries'),
-              subtitle: Text(s.hasError
-                  ? 'Could not load'
-                  : active == null
-                      ? 'Loading…'
-                      : '$active active'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => widget.go(2),
-            ),
-          );
-        },
-      ),
-      const SizedBox(height: 12),
-      Text('Our services', style: text.titleMedium),
-      pair(
-          tile(Icons.monitor_heart, 'Consultation', 'Talk to a doctor', book),
-          tile(Icons.medication, 'Medication', 'Order your meds',
-              () => open(context, 'Pharmacy', widget.shop))),
-      pair(tile(Icons.science, 'Lab tests', 'Coming soon', null),
-          tile(Icons.health_and_safety, 'Checkup', 'Coming soon', null)),
-    ]);
-  }
 }
 
 class PatientVisits extends ConsumerWidget {
@@ -295,7 +177,7 @@ class PatientVisits extends ConsumerWidget {
                                 fontSize: 16, fontWeight: FontWeight.w800)),
                         Text(a['specialty'],
                             style:
-                                const TextStyle(color: BrandColors.textMuted)),
+                                TextStyle(color: BrandColors.textMuted)),
                       ]),
                 ),
                 Text('\$${a['fee']}',
@@ -340,37 +222,6 @@ class PatientVisits extends ConsumerWidget {
                     child: const Text('Details')),
               ]),
             ]),
-          ));
-}
-
-class PatientChats extends StatelessWidget {
-  const PatientChats({super.key});
-
-  @override
-  Widget build(BuildContext context) => ApiList(
-      '/chats',
-      (c, p, _) => ListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            leading: avatar(p['name']),
-            title: Text(p['name'],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('Doctor · ${p['last'] ?? 'No messages yet'}',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (p['at'] != null)
-                    Text(when(p['at']).split(' at ').first,
-                        style: const TextStyle(fontSize: 11)),
-                  if (p['reply_due'] == true)
-                    const Icon(Icons.circle,
-                        size: 12, color: BrandColors.orange),
-                ]),
-            onTap: () => open(c, p['name'], Chat(p['id'])),
           ));
 }
 
@@ -535,7 +386,7 @@ class _HealthPageState extends State<HealthPage> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'The goal isn’t a perfect score. It’s knowing how to protect your health and where to get help.',
                         style: TextStyle(color: BrandColors.textMuted),
                       ),
@@ -568,7 +419,7 @@ class _HealthPageState extends State<HealthPage> {
                       const SizedBox(height: 12),
                       Text(
                         riddle!.$1,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: BrandColors.textMuted,
                           fontWeight: FontWeight.w700,
                         ),
@@ -676,72 +527,5 @@ class _HealthPageState extends State<HealthPage> {
         ),
       ],
     );
-  }
-}
-
-class PatientProfile extends ConsumerWidget {
-  const PatientProfile({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    return ListView(padding: _pad(context), children: [
-      FutureBuilder<String?>(
-        future: store.read(key: 'email'),
-        builder: (c, s) {
-          final name = s.data?.split('@').first ?? 'Patient';
-          return Card(
-              child: ListTile(
-                  contentPadding: const EdgeInsets.all(14),
-                  leading: avatar(name),
-                  title: Text(name, style: text.titleLarge),
-                  subtitle: const Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusChip('Patient', BrandColors.lime))));
-        },
-      ),
-      const SizedBox(height: 8),
-      Text('Vitals', style: text.titleMedium),
-      LayoutBuilder(builder: (c, box) {
-        final w = (box.maxWidth - 4) / 2;
-        return Wrap(spacing: 4, children: [
-          for (final v in const [
-            'Blood pressure',
-            'Blood sugar',
-            'Weight',
-            'Height',
-            'Temperature'
-          ])
-            SizedBox(
-                width: w,
-                child: Card(
-                    child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(v,
-                                  style: const TextStyle(
-                                      color: BrandColors.textMuted)),
-                              const Text('Not recorded',
-                                  style:
-                                      TextStyle(fontWeight: FontWeight.w700)),
-                            ])))),
-        ]);
-      }),
-      const Card(
-          child: ListTile(
-              leading: Icon(Icons.shield_outlined),
-              title: Text('Account and security'),
-              subtitle: Text('Password change coming soon'))),
-      const SizedBox(height: 12),
-      FilledButton.icon(
-          style: FilledButton.styleFrom(
-              backgroundColor: BrandColors.black,
-              foregroundColor: BrandColors.card),
-          onPressed: () => ref.read(authProvider.notifier).logout(),
-          icon: const Icon(Icons.logout),
-          label: const Text('Log out')),
-    ]);
   }
 }
